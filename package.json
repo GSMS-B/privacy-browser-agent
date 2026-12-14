@@ -1,0 +1,27 @@
+{
+  "name": "privacy-browser-agent",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Hybrid privacy-preserving browser agent (Chrome MV3 extension)",
+  "type": "module",
+  "packageManager": "pnpm@10.15.1",
+  "scripts": {
+    "dev": "pnpm --filter @privacy-agent/extension dev",
+    "build": "pnpm -r --workspace-concurrency=1 build",
+    "test": "vitest run",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "typecheck": "pnpm -r typecheck",
+    "check:boundaries": "depcruise packages --config .dependency-cruiser.cjs",
+    "check": "pnpm typecheck && pnpm lint && pnpm check:boundaries && pnpm test && pnpm build"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "dependency-cruiser": "18.9.1",
+    "eslint": "10.17.0",
+    "prettier": "3.10.3",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.75.0",
+    "vitest": "5.1.2"
+  }
+}

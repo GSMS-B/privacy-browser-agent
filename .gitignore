@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build outputs
+dist/
+.output/
+.wxt/
+build/
+coverage/
+
+# Environment and secrets
+.env*
+
+# Logs and debug artifacts
+*.log
+agent-debug/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+
