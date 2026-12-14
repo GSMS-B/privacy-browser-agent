@@ -7,7 +7,7 @@ Mark a phase done only when: (1) the human checks in its report pass,
 - [x] P0   Setup               tag: p0-setup          date: 2026-12-14
 - [x] P0B  Risk checks         tag: p0b-spikes        date: 2026-12-14
 - [x] P1   Eyes (page reading) tag: p1-eyes           date: 2026-12-14
-- [ ] P2   Screenshots + debug tag: p2-screens        date: ____
+- [x] P2   Screenshots + debug tag: p2-screens        date: 2026-12-14
 - [ ] P3   Shield (privacy)    tag: p3-shield         date: ____   <- Review 1 demo
 - [ ] P4   Providers           tag: p4-providers      date: ____
 - [ ] P5   Thinking only       tag: p5-brain          date: ____

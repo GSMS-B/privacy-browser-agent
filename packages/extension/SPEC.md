@@ -25,6 +25,12 @@ Chrome Manifest V3 extension packaging the background service worker, side panel
 - **Side panel UI:** Displays `dom_quality` metrics (`DOM %`, `<canvas>` count, `"Likely canvas page"` flag) and renders the `overlay.png` preview.
 - **DEV-ONLY debug export:** In `devdebugger` builds (`build:dev`, adding `"downloads"` permission), `"Export debug bundle"` uses `chrome.downloads` to write `agent-debug/<timestamp>/{snapshot.json,screenshot.png,overlay.png,meta.json}` into Chrome's Downloads folder. Normal `pnpm build` excludes `"downloads"` and `"debugger"`.
 
+### Phase 3 (Shield: Session Vault & Before/After Preview)
+
+- **Session Vault (`src/lib/vault.ts`):** Service-worker-only wrapper over `chrome.storage.session` storing `placeholder -> realValue` mappings, never logged and explicitly wiped via `CLEAR_VAULT` (and at task end).
+- **Privacy gate integration (`background.ts`):** Runs `@privacy-agent/core` policy gate + fail-closed detection + redaction on every captured snapshot, writes masked values to the session Vault, and returns both raw (`snapshot`) and sanitized (`sanitizedObs`, `policyDecision`, `findingsSummary`) data to the local side panel.
+- **Side panel UI:** Shows a destination/policy preview selector (e.g. Cloud Free/Strict, Cloud Paid/Balanced, Localhost/Direct, Simulate Fail-Closed), **"Before vs After"** comparison of elements, exact outbound LLM payload (`promptText` + `SanitizedObs` JSON) that WOULD be sent, and a **Clear vault** button.
+
 ## Invariants
 
 - Manifest V3 (`manifest_version: 3`).

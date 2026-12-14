@@ -20,6 +20,10 @@ Content-script-compatible DOM and accessibility perception that extracts compact
 
 - `buildSnapshot` records `viewport.devicePixelRatio` (`window.devicePixelRatio || 1`), scans visible `<canvas>` elements across traversed frames/shadow roots, offsets nested same-origin iframe element bounding boxes into top-frame CSS pixels, and populates `snapshot.domQuality` via `computeDomQuality`.
 
+### Phase 3
+
+- `buildSnapshot` additionally extracts structural control attributes (`inputType`, `autocomplete`, `fieldName`) on form elements so `core/privacy` structure rules can classify sensitive fields without browser APIs.
+
 ## Invariants
 
 - Imports from `@privacy-agent/core` only via its root `index.ts`.
