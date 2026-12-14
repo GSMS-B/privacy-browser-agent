@@ -12,11 +12,13 @@
   "scripts": {
     "dev": "wxt",
     "build": "wxt build",
+    "build:dev": "wxt build --mode devdebugger",
     "typecheck": "wxt prepare && tsc --noEmit",
     "postinstall": "wxt prepare"
   },
   "dependencies": {
-    "@privacy-agent/core": "workspace:*"
+    "@privacy-agent/core": "workspace:*",
+    "@privacy-agent/perception-dom": "workspace:*"
   },
   "devDependencies": {
     "wxt": "0.21.5"

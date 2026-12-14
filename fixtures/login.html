@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Fixture: Login</title>
+  </head>
+  <body>
+    <main>
+      <h1>Sign in to Demo Account</h1>
+      <form id="login-form" action="/login" method="post">
+        <div>
+          <label for="email">Email address</label>
+          <input id="email" name="email" type="email" autocomplete="email" required />
+        </div>
+        <div>
+          <label for="password">Password</label>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            required
+          />
+        </div>
+        <div>
+          <label><input id="remember" type="checkbox" checked /> Remember me</label>
+        </div>
+        <button id="submit-btn" type="submit">Sign in</button>
+      </form>
+      <a href="/forgot-password">Forgot password?</a>
+    </main>
+  </body>
+</html>

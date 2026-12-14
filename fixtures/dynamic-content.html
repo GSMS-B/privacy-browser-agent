@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Fixture: Dynamic Content</title>
+  </head>
+  <body>
+    <main id="app">
+      <h1>Dynamic Dashboard</h1>
+      <p id="status">Loading...</p>
+    </main>
+    <script>
+      setTimeout(() => {
+        const app = document.getElementById('app');
+        const status = document.getElementById('status');
+        if (status) {
+          status.textContent = 'Ready';
+        }
+        const btn = document.createElement('button');
+        btn.id = 'late-btn';
+        btn.type = 'button';
+        btn.textContent = 'Continue';
+        app?.appendChild(btn);
+      }, 60);
+    </script>
+  </body>
+</html>

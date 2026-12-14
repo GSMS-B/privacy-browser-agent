@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Fixture: Multi-Field Form</title>
+  </head>
+  <body>
+    <main>
+      <h1>Account Profile</h1>
+      <p id="bio-label">Short biography</p>
+      <form id="profile-form">
+        <label for="full-name">Full name</label>
+        <input id="full-name" type="text" value="Asha Rao" required />
+
+        <label for="account-id">Account ID</label>
+        <input id="account-id" type="text" value="ACC-102" readonly />
+
+        <label for="country">Country</label>
+        <select id="country">
+          <option value="in" selected>India</option>
+          <option value="us">United States</option>
+        </select>
+
+        <textarea id="bio" aria-labelledby="bio-label" placeholder="Tell us about yourself">
+Privacy researcher</textarea>
+
+        <fieldset>
+          <legend>Plan</legend>
+          <label><input type="radio" name="plan" value="free" checked /> Free</label>
+          <label><input type="radio" name="plan" value="pro" /> Pro</label>
+        </fieldset>
+
+        <button type="button" aria-label="Help information" title="Opens help">?</button>
+        <img src="badge.png" alt="Verified badge" width="24" height="24" />
+        <button id="save-btn" type="submit" disabled>Save profile</button>
+      </form>
+    </main>
+  </body>
+</html>

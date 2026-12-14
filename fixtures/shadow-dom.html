@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Fixture: Shadow DOM</title>
+  </head>
+  <body>
+    <main>
+      <h1>Shadow DOM Component</h1>
+      <div id="shadow-host"></div>
+    </main>
+    <script>
+      const host = document.getElementById('shadow-host');
+      const root = host.attachShadow({ mode: 'open' });
+      root.innerHTML = `
+        <label for="shadow-input">Shadow Search</label>
+        <input id="shadow-input" type="search" placeholder="Search items" />
+        <button id="shadow-btn" type="button">Run Shadow Search</button>
+      `;
+    </script>
+  </body>
+</html>

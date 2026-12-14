@@ -4,11 +4,171 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Privacy Browser Agent</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font-family:
+          system-ui,
+          -apple-system,
+          sans-serif;
+        font-size: 13px;
+      }
+      body {
+        margin: 0;
+        padding: 12px;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 10px;
+      }
+      h1 {
+        font-size: 15px;
+        margin: 0;
+      }
+      .muted {
+        opacity: 0.7;
+        font-size: 12px;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 10px;
+      }
+      button {
+        padding: 6px 10px;
+        border-radius: 6px;
+        border: 1px solid currentColor;
+        background: transparent;
+        cursor: pointer;
+        font-size: 12px;
+      }
+      button.primary {
+        background: #2563eb;
+        border-color: #2563eb;
+        color: #ffffff;
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+      .status {
+        margin-bottom: 10px;
+        padding: 6px 8px;
+        border-radius: 6px;
+        background: rgba(128, 128, 128, 0.12);
+        word-break: break-word;
+      }
+      .status.error {
+        background: rgba(220, 38, 38, 0.15);
+        color: #ef4444;
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+        margin-bottom: 10px;
+      }
+      .stat-card {
+        padding: 6px 8px;
+        border-radius: 6px;
+        border: 1px solid rgba(128, 128, 128, 0.25);
+      }
+      .stat-label {
+        font-size: 11px;
+        opacity: 0.7;
+      }
+      .stat-value {
+        font-weight: 600;
+        font-family: ui-monospace, monospace;
+      }
+      input[type='search'] {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 6px 8px;
+        margin-bottom: 8px;
+        border-radius: 6px;
+        border: 1px solid rgba(128, 128, 128, 0.35);
+        background: transparent;
+        color: inherit;
+      }
+      ul.elements {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        max-height: 440px;
+        overflow-y: auto;
+        border: 1px solid rgba(128, 128, 128, 0.25);
+        border-radius: 6px;
+      }
+      li.element-row {
+        display: grid;
+        grid-template-columns: 44px 86px 1fr;
+        gap: 6px;
+        padding: 6px 8px;
+        border-bottom: 1px solid rgba(128, 128, 128, 0.15);
+        align-items: start;
+      }
+      li.element-row:last-child {
+        border-bottom: none;
+      }
+      .el-id {
+        font-family: ui-monospace, monospace;
+        font-weight: 600;
+      }
+      .el-role {
+        font-family: ui-monospace, monospace;
+        font-size: 11px;
+        opacity: 0.85;
+      }
+      .el-name {
+        word-break: break-word;
+      }
+      .hidden {
+        display: none;
+      }
+    </style>
   </head>
   <body>
     <main>
-      <h1>Agent ready</h1>
-      <p id="core-status"></p>
+      <header>
+        <h1>Agent ready</h1>
+        <span id="core-status" class="muted"></span>
+      </header>
+
+      <div class="actions">
+        <button id="capture-btn" class="primary" type="button">Capture page</button>
+        <button id="download-btn" type="button" disabled>Download snapshot.json</button>
+        <button id="axtree-btn" type="button" class="hidden">
+          Capture browser accessibility tree
+        </button>
+      </div>
+
+      <div id="status-box" class="status">Click "Capture page" to read the active tab.</div>
+
+      <section class="stats" aria-label="Snapshot summary">
+        <div class="stat-card">
+          <div class="stat-label">Elements</div>
+          <div id="stat-elements" class="stat-value">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Est. tokens (~chars/4)</div>
+          <div id="stat-tokens" class="stat-value">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Frames / Hash</div>
+          <div id="stat-hash" class="stat-value">-</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Diff vs previous</div>
+          <div id="stat-diff" class="stat-value">-</div>
+        </div>
+      </section>
+
+      <input id="filter-input" type="search" placeholder="Filter by id, role, or name..." />
+      <ul id="element-list" class="elements"></ul>
     </main>
     <script type="module" src="./main.ts"></script>
   </body>

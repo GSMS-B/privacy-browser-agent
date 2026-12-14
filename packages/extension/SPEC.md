@@ -6,26 +6,32 @@ Chrome Manifest V3 extension packaging the background service worker, side panel
 
 ## Public API
 
-### Phase 0 (current)
+### Phase 0
 
-- MV3 entrypoints under `src/entrypoints/`:
-  - `background.ts`: Service worker placeholder.
-  - `sidepanel/index.html`: Side panel displaying `"Agent ready"`.
-  - `options/index.html`: Options page placeholder.
-  - `offscreen/index.html`: Offscreen document placeholder.
-- `src/index.ts`: Package metadata export (`EXTENSION_PACKAGE`).
+- MV3 entrypoints under `src/entrypoints/`: `background.ts`, `sidepanel/index.html`, `options/index.html`, `offscreen/index.html`.
+- `src/index.ts`: `EXTENSION_PACKAGE`.
+
+### Phase 1 (Page Reading)
+
+- **Programmatic capture:** On `"Capture page"` click in the side panel, the background service worker injects a script into the active tab's frames (`chrome.scripting.executeScript`, `allFrames: true`) using `activeTab` + `scripting` permissions, awaits DOM stability, captures per-frame snapshots, merges and compresses them via `@privacy-agent/core`, and returns a Zod-validated `CapturePageResponse`.
+- **Typed messaging:** All side-panel <-> background messages use Zod schemas from `@privacy-agent/core` with unique `requestId` and an explicit timeout (`5000 ms` default).
+- **Side panel UI:** Shows `"Capture page"` button, element count, estimated tokens, snapshot hash, element list (`id`, `role`, `name`), and `"Download snapshot.json"` button.
+- **DEV-ONLY accessibility tree capture:** Guarded by `DEV_DEBUGGER=true` build flag so `"debugger"` permission is **absent** in normal production builds (`pnpm build`). When enabled (`build:dev`), side panel shows `"Capture browser accessibility tree"` calling `chrome.debugger` `Accessibility.getFullAXTree` and downloading `axtree.json`.
 
 ## Invariants
 
 - Manifest V3 (`manifest_version: 3`).
-- Install permissions strictly limited to `sidePanel`, `storage`, `scripting`, `activeTab`, `offscreen`.
-- Zero `host_permissions` in Phase 0.
+- Normal production build permissions strictly limited to `sidePanel`, `storage`, `scripting`, `activeTab`, `offscreen` (no `debugger`, no `host_permissions`).
 - Imports from workspace packages only via each package's root `index.ts`.
+- All cross-context messages validated with Zod and bounded by timeouts.
 
 ## Errors
 
-- Side panel validates package health via `@privacy-agent/core`; invalid state surfaces a visible error instead of silent failure.
+- Timeout, restricted URL (`chrome://`), or invalid Zod message payload surfaces an explicit error message in the side panel and never hangs.
+- `chrome.debugger` always detaches in a `finally` block even on CDP error.
 
 ## Acceptance tests
 
-- `pnpm build` outputs a loadable MV3 extension under `packages/extension/.output/chrome-mv3/` with `manifest.json`, `sidepanel.html` containing `"Agent ready"`, `options.html`, `offscreen.html`, and `background.js`.
+- `pnpm build` outputs MV3 manifest without `debugger` permission.
+- `pnpm --filter @privacy-agent/extension build:dev` outputs MV3 manifest with `debugger` permission for dev comparison.
+- Manual Chrome checks pass on Wikipedia, a login page, a long form, and GitHub.
