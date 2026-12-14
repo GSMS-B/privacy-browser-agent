@@ -29,6 +29,16 @@ Pure TypeScript domain logic and Zod boundary schemas shared across all packages
   - `compressSnapshot(snapshot, options?): PageSnapshot` (viewport-first prioritization — interactive controls ahead of links — + compact prompt token budget enforcement)
   - `diffSnapshots(previous, current): SnapshotDiff` (added, changed, removed element ids)
 
+### Phase 2 (Screenshots, Coordinate Math, & DOM Quality)
+
+- **Contracts:** `DomQualitySchema` (`visibleAreaCoverage`, `canvasCount`, `canvasAreaCoverage`, `likelyCanvasPage`, `reason?`), `ViewportSchema.devicePixelRatio?`, `PageSnapshotSchema.domQuality?`, `CaptureTimingsSchema`, `CapturePageResponseSchema.screenshotDataUrl?` / `timings?`.
+- **Coordinate math (`src/snapshot/coordinates.ts`):**
+  - `viewportBboxToPageBbox(bbox, viewport)` & `pageBboxToViewportBbox(pageBbox, viewport)`
+  - `computeScreenshotScale(viewport, screenshot, devicePixelRatio?)`
+  - `cssBboxToScreenshotBbox(bbox, transform, isPageAbsolute?)`: converts CSS-pixel bounding boxes (accounting for `devicePixelRatio`, zoom scaling, and scroll offset) into clipped physical screenshot-pixel bounding boxes (or `null` if offscreen).
+- **DOM quality (`src/snapshot/dom-quality.ts`):**
+  - `computeDomQuality({ viewport, elements, canvasBboxes }): DomQuality`: grid-samples visible DOM area share, canvas area share, `<canvas>` count, and sets `likelyCanvasPage`.
+
 ## Invariants
 
 - Zero imports of browser/DOM packages (`wxt`, `webextension-polyfill`, DOM types) or workspace packages outside `core`.

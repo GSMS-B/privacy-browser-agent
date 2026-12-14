@@ -21,8 +21,12 @@ export {
   CaptureAxTreeResponseSchema,
   CapturePageRequestSchema,
   CapturePageResponseSchema,
+  CaptureTimingsSchema,
+  DomQualitySchema,
   ElementSchema,
   ElementStateSchema,
+  ExportDebugBundleRequestSchema,
+  ExportDebugBundleResponseSchema,
   FrameInfoSchema,
   PageSnapshotSchema,
   SnapshotDiffSchema,
@@ -31,14 +35,20 @@ export {
   parseCaptureAxTreeResponse,
   parseCapturePageRequest,
   parseCapturePageResponse,
+  parseExportDebugBundleRequest,
+  parseExportDebugBundleResponse,
   parsePageSnapshot,
   type BBox,
   type CaptureAxTreeRequest,
   type CaptureAxTreeResponse,
   type CapturePageRequest,
   type CapturePageResponse,
+  type CaptureTimings,
+  type DomQuality,
   type Element,
   type ElementState,
+  type ExportDebugBundleRequest,
+  type ExportDebugBundleResponse,
   type FrameInfo,
   type PageSnapshot,
   type SnapshotDiff,
@@ -46,6 +56,16 @@ export {
 } from './contracts/snapshot';
 
 export { compressSnapshot, type CompressSnapshotOptions } from './snapshot/compress';
+export {
+  computeScreenshotScale,
+  cssBboxToScreenshotBbox,
+  pageBboxToViewportBbox,
+  viewportBboxToPageBbox,
+  type CoordinateTransformOptions,
+  type PixelSize,
+  type ScreenshotScale,
+} from './snapshot/coordinates';
+export { computeDomQuality, type ComputeDomQualityInput } from './snapshot/dom-quality';
 export { diffSnapshots } from './snapshot/diff';
 export { hashSnapshot } from './snapshot/hash';
 export { mergeFrameSnapshots } from './snapshot/merge';

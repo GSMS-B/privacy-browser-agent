@@ -3,6 +3,8 @@ import {
   CaptureAxTreeResponseSchema,
   CapturePageRequestSchema,
   CapturePageResponseSchema,
+  ExportDebugBundleRequestSchema,
+  ExportDebugBundleResponseSchema,
   PageSnapshotSchema,
   compressSnapshot,
   diffSnapshots,
@@ -32,7 +34,6 @@ function normalizeFrameSnapshot(rawSnapshot: PageSnapshot, chromeFrameId: number
   if (chromeFrameId === 0) {
     return rawSnapshot;
   }
-  // Offset nested same-origin subframes so frame IDs stay distinct across chrome.scripting frames.
   const baseId = chromeFrameId;
   return {
     ...rawSnapshot,
@@ -50,9 +51,11 @@ function normalizeFrameSnapshot(rawSnapshot: PageSnapshot, chromeFrameId: number
 }
 
 async function handleCapturePage(requestId: string) {
+  const totalStart = performance.now();
   try {
     const tab = await getActiveTab();
     const tabId = tab.id!;
+    const domStart = performance.now();
 
     await browser.scripting.executeScript({
       target: { tabId, allFrames: true },
@@ -97,6 +100,14 @@ async function handleCapturePage(requestId: string) {
     const prev = previousByTab.get(tabId);
     const diff = prev ? diffSnapshots(prev, compressed) : undefined;
     previousByTab.set(tabId, compressed);
+    const domMs = Number((performance.now() - domStart).toFixed(1));
+
+    const shotStart = performance.now();
+    const screenshotDataUrl = await browser.tabs.captureVisibleTab(tab.windowId, {
+      format: 'png',
+    });
+    const screenshotMs = Number((performance.now() - shotStart).toFixed(1));
+    const totalMs = Number((performance.now() - totalStart).toFixed(1));
 
     return CapturePageResponseSchema.parse({
       type: 'CAPTURE_PAGE_RESULT',
@@ -104,6 +115,8 @@ async function handleCapturePage(requestId: string) {
       ok: true,
       snapshot: compressed,
       ...(diff !== undefined ? { diff } : {}),
+      screenshotDataUrl,
+      timings: { domMs, screenshotMs, totalMs },
     });
   } catch (err) {
     return CapturePageResponseSchema.parse({
@@ -158,9 +171,69 @@ async function handleCaptureAxTree(requestId: string) {
   }
 }
 
+function toJsonDataUrl(payload: unknown): string {
+  const text = JSON.stringify(payload, null, 2);
+  return `data:application/json;charset=utf-8,${encodeURIComponent(text)}`;
+}
+
+async function handleExportDebugBundle(
+  request: ReturnType<typeof ExportDebugBundleRequestSchema.parse>,
+) {
+  if (import.meta.env.VITE_DEV_DEBUGGER !== 'true') {
+    return ExportDebugBundleResponseSchema.parse({
+      type: 'EXPORT_DEBUG_BUNDLE_RESULT',
+      requestId: request.requestId,
+      ok: false,
+      error: 'Debug export is only enabled in devdebugger builds.',
+    });
+  }
+
+  try {
+    const safeTs = request.folderTimestamp.replace(/[^0-9A-Za-z_-]/g, '-');
+    const folder = `agent-debug/${safeTs}`;
+    const meta = {
+      url: request.snapshot.url,
+      title: request.snapshot.title,
+      viewport: request.snapshot.viewport,
+      devicePixelRatio: request.snapshot.viewport.devicePixelRatio ?? 1,
+      domQuality: request.snapshot.domQuality ?? null,
+      timings: request.timings ?? null,
+      exportedAt: new Date(request.timestamp).toISOString(),
+    };
+
+    const files: Array<{ filename: string; url: string }> = [
+      { filename: `${folder}/snapshot.json`, url: toJsonDataUrl(request.snapshot) },
+      { filename: `${folder}/screenshot.png`, url: request.screenshotDataUrl },
+      { filename: `${folder}/overlay.png`, url: request.overlayDataUrl },
+      { filename: `${folder}/meta.json`, url: toJsonDataUrl(meta) },
+    ];
+
+    for (const file of files) {
+      await browser.downloads.download({
+        filename: file.filename,
+        url: file.url,
+        saveAs: false,
+        conflictAction: 'uniquify',
+      });
+    }
+
+    return ExportDebugBundleResponseSchema.parse({
+      type: 'EXPORT_DEBUG_BUNDLE_RESULT',
+      requestId: request.requestId,
+      ok: true,
+      folder: `Downloads/${folder}/`,
+    });
+  } catch (err) {
+    return ExportDebugBundleResponseSchema.parse({
+      type: 'EXPORT_DEBUG_BUNDLE_RESULT',
+      requestId: request.requestId,
+      ok: false,
+      error: err instanceof Error ? err.message : String(err),
+    });
+  }
+}
+
 export default defineBackground(() => {
-  // Handle action clicks manually so clicking the toolbar icon grants activeTab
-  // on the current page AND opens the side panel without toggling it closed.
   void browser.sidePanel?.setPanelBehavior?.({ openPanelOnActionClick: false }).catch(() => {});
 
   browser.action?.onClicked?.addListener((tab) => {
@@ -179,6 +252,12 @@ export default defineBackground(() => {
     const axReq = CaptureAxTreeRequestSchema.safeParse(message);
     if (axReq.success) {
       void handleCaptureAxTree(axReq.data.requestId).then(sendResponse);
+      return true;
+    }
+
+    const debugReq = ExportDebugBundleRequestSchema.safeParse(message);
+    if (debugReq.success) {
+      void handleExportDebugBundle(debugReq.data).then(sendResponse);
       return true;
     }
 

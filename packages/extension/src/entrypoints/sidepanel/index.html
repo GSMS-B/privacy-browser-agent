@@ -65,6 +65,14 @@
         background: rgba(220, 38, 38, 0.15);
         color: #ef4444;
       }
+      .banner {
+        margin-bottom: 10px;
+        padding: 7px 9px;
+        border-radius: 6px;
+        font-size: 12px;
+        border: 1px solid rgba(217, 119, 6, 0.5);
+        background: rgba(217, 119, 6, 0.14);
+      }
       .stats {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -84,6 +92,33 @@
         font-weight: 600;
         font-family: ui-monospace, monospace;
       }
+      .overlay-box {
+        margin-bottom: 10px;
+        border: 1px solid rgba(128, 128, 128, 0.25);
+        border-radius: 6px;
+        padding: 6px;
+      }
+      .overlay-legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        font-size: 11px;
+        margin-bottom: 6px;
+        opacity: 0.85;
+      }
+      .dot {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 2px;
+        margin-right: 4px;
+      }
+      .overlay-img {
+        width: 100%;
+        height: auto;
+        display: block;
+        border-radius: 4px;
+      }
       input[type='search'] {
         width: 100%;
         box-sizing: border-box;
@@ -98,7 +133,7 @@
         list-style: none;
         padding: 0;
         margin: 0;
-        max-height: 440px;
+        max-height: 360px;
         overflow-y: auto;
         border: 1px solid rgba(128, 128, 128, 0.25);
         border-radius: 6px;
@@ -141,12 +176,17 @@
       <div class="actions">
         <button id="capture-btn" class="primary" type="button">Capture page</button>
         <button id="download-btn" type="button" disabled>Download snapshot.json</button>
+        <button id="download-overlay-btn" type="button" disabled>Download overlay.png</button>
+        <button id="export-debug-btn" type="button" class="hidden" disabled>
+          Export debug bundle
+        </button>
         <button id="axtree-btn" type="button" class="hidden">
           Capture browser accessibility tree
         </button>
       </div>
 
-      <div id="status-box" class="status">Click "Capture page" to read the active tab.</div>
+      <div id="status-box" class="status">Click "Capture page" to read and screenshot the tab.</div>
+      <div id="canvas-warning" class="banner hidden"></div>
 
       <section class="stats" aria-label="Snapshot summary">
         <div class="stat-card">
@@ -158,13 +198,22 @@
           <div id="stat-tokens" class="stat-value">0</div>
         </div>
         <div class="stat-card">
-          <div class="stat-label">Frames / Hash</div>
-          <div id="stat-hash" class="stat-value">-</div>
+          <div class="stat-label">DOM quality / &lt;canvas&gt;</div>
+          <div id="stat-quality" class="stat-value">-</div>
         </div>
         <div class="stat-card">
-          <div class="stat-label">Diff vs previous</div>
+          <div class="stat-label">DPR / Diff</div>
           <div id="stat-diff" class="stat-value">-</div>
         </div>
+      </section>
+
+      <section id="overlay-section" class="overlay-box hidden" aria-label="Overlay preview">
+        <div class="overlay-legend">
+          <span><span class="dot" style="background: #16a34a"></span>Control</span>
+          <span><span class="dot" style="background: #2563eb"></span>Link</span>
+          <span><span class="dot" style="background: #d97706"></span>Info</span>
+        </div>
+        <img id="overlay-preview" class="overlay-img" alt="Numbered element overlay preview" />
       </section>
 
       <input id="filter-input" type="search" placeholder="Filter by id, role, or name..." />

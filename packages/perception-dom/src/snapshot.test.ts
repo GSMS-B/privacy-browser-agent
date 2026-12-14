@@ -246,4 +246,67 @@ describe('perception-dom buildSnapshot', () => {
     expect(snap.elements.filter((e) => e.name === 'Donate')).toHaveLength(1);
     expect(snap.elements.filter((e) => e.name === 'Contact today!')).toHaveLength(1);
   });
+
+  it('records devicePixelRatio, domQuality (<canvas> detection), and offsets iframe bboxes', () => {
+    loadHtml(`
+      <button id="top-btn" type="button">Toolbar</button>
+      <canvas id="editor-canvas" width="900" height="600"></canvas>
+      <iframe id="child" src="about:blank"></iframe>
+    `);
+
+    Object.defineProperty(window, 'devicePixelRatio', { value: 1.5, configurable: true });
+    Object.defineProperty(window, 'innerWidth', { value: 1000, configurable: true });
+    Object.defineProperty(window, 'innerHeight', { value: 700, configurable: true });
+
+    const canvas = document.getElementById('editor-canvas')!;
+    vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue({
+      x: 50,
+      y: 80,
+      width: 900,
+      height: 550,
+      top: 80,
+      left: 50,
+      right: 950,
+      bottom: 630,
+      toJSON: () => ({}),
+    });
+
+    const iframe = document.getElementById('child') as HTMLIFrameElement;
+    vi.spyOn(iframe, 'getBoundingClientRect').mockReturnValue({
+      x: 100,
+      y: 200,
+      width: 300,
+      height: 200,
+      top: 200,
+      left: 100,
+      right: 400,
+      bottom: 400,
+      toJSON: () => ({}),
+    });
+    iframe.contentDocument?.open();
+    iframe.contentDocument?.write('<button id="inner-btn">Inner</button>');
+    iframe.contentDocument?.close();
+    const innerBtn = iframe.contentDocument?.getElementById('inner-btn');
+    if (innerBtn) {
+      vi.spyOn(innerBtn, 'getBoundingClientRect').mockReturnValue({
+        x: 10,
+        y: 20,
+        width: 80,
+        height: 30,
+        top: 20,
+        left: 10,
+        right: 90,
+        bottom: 50,
+        toJSON: () => ({}),
+      });
+    }
+
+    const snap = buildSnapshot(document);
+    expect(snap.viewport.devicePixelRatio).toBe(1.5);
+    expect(snap.domQuality?.canvasCount).toBe(1);
+    expect(snap.domQuality?.likelyCanvasPage).toBe(true);
+
+    const innerCaptured = snap.elements.find((e) => e.name === 'Inner');
+    expect(innerCaptured?.bbox).toEqual({ x: 110, y: 220, width: 80, height: 30 });
+  });
 });

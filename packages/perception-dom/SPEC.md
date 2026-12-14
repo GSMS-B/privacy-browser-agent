@@ -16,6 +16,10 @@ Content-script-compatible DOM and accessibility perception that extracts compact
 - `buildSnapshot(doc: Document, options?: BuildSnapshotOptions): PageSnapshot`: Extracts interactive and informative elements (`a`, `button`, `input`, `select`, `textarea`, ARIA roles, `tabindex >= 0`, leaf `cursor: pointer` click targets, headings, key text), computes accessible names (`aria-labelledby`, `aria-label`, `label[for]`, wrapping `label`, `alt`, `title`, `placeholder`, visible text including descendant `<img alt>` and `<svg aria-label|title>`), extracts state/value/bbox/visibility (style, size, center occlusion, allowing custom-styled `opacity: 0` checkboxes/radios), strips hidden text, traverses open shadow DOM + closed shadow roots (via injected `getClosedShadowRoot` hook) + same-origin iframes, assigns stable IDs (`e1`, `e2`, ...) + deterministic fingerprints, and returns a Zod-validated `PageSnapshot`.
 - `waitForDomStability(doc: Document, options?: { quietMs?: number; timeoutMs?: number }): Promise<{ settled: boolean; waitedMs: number }>`: Waits for a DOM mutation quiet window before capturing SPAs/dynamic pages.
 
+### Phase 2
+
+- `buildSnapshot` records `viewport.devicePixelRatio` (`window.devicePixelRatio || 1`), scans visible `<canvas>` elements across traversed frames/shadow roots, offsets nested same-origin iframe element bounding boxes into top-frame CSS pixels, and populates `snapshot.domQuality` via `computeDomQuality`.
+
 ## Invariants
 
 - Imports from `@privacy-agent/core` only via its root `index.ts`.

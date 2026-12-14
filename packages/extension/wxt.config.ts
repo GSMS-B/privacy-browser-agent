@@ -3,14 +3,18 @@ import { defineConfig } from 'wxt';
 export default defineConfig({
   srcDir: 'src',
   manifest: ({ mode }) => {
-    // Normal production `wxt build` excludes `debugger` permission completely.
-    const devDebugger = mode === 'devdebugger';
+    // Normal production `wxt build` excludes `debugger` and `downloads` permissions completely.
+    const devTools = mode === 'devdebugger';
     return {
-      name: 'Privacy Browser Agent',
-      description: 'Hybrid privacy-preserving browser agent',
-      version: '0.0.0',
+      name: devTools ? 'Privacy Browser Agent (Dev Debug)' : 'Privacy Browser Agent',
+      description: devTools
+        ? 'DEV build (P2 Screens): includes debugger AXTree + Downloads debug bundle export'
+        : 'Hybrid privacy-preserving browser agent (P2 Screens)',
+      version: '0.2.0',
       action: {
-        default_title: 'Open Privacy Browser Agent',
+        default_title: devTools
+          ? 'Open Privacy Browser Agent (Dev Debug)'
+          : 'Open Privacy Browser Agent',
       },
       permissions: [
         'sidePanel',
@@ -18,15 +22,15 @@ export default defineConfig({
         'scripting',
         'activeTab',
         'offscreen',
-        ...(devDebugger ? ['debugger'] : []),
+        ...(devTools ? ['debugger', 'downloads'] : []),
       ],
     };
   },
   vite: ({ mode }) => {
-    const devDebugger = mode === 'devdebugger';
+    const devTools = mode === 'devdebugger';
     return {
       define: {
-        'import.meta.env.VITE_DEV_DEBUGGER': JSON.stringify(devDebugger ? 'true' : 'false'),
+        'import.meta.env.VITE_DEV_DEBUGGER': JSON.stringify(devTools ? 'true' : 'false'),
       },
     };
   },

@@ -42,6 +42,7 @@ export function mergeFrameSnapshots(frameSnapshots: PageSnapshot[]): PageSnapsho
     frames,
     elements: mergedElements,
     hash: '',
+    ...(topSnapshot.domQuality !== undefined ? { domQuality: topSnapshot.domQuality } : {}),
   };
 
   const hash = hashSnapshot(mergedBase);

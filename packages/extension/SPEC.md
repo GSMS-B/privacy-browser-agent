@@ -18,6 +18,13 @@ Chrome Manifest V3 extension packaging the background service worker, side panel
 - **Side panel UI:** Shows `"Capture page"` button, element count, estimated tokens, snapshot hash, element list (`id`, `role`, `name`), and `"Download snapshot.json"` button.
 - **DEV-ONLY accessibility tree capture:** Guarded by `DEV_DEBUGGER=true` build flag so `"debugger"` permission is **absent** in normal production builds (`pnpm build`). When enabled (`build:dev`), side panel shows `"Capture browser accessibility tree"` calling `chrome.debugger` `Accessibility.getFullAXTree` and downloading `axtree.json`.
 
+### Phase 2 (Screenshots & Debug View)
+
+- **Visible tab screenshot:** `background.ts` captures the active window with `chrome.tabs.captureVisibleTab({ format: 'png' })`, measures DOM/screenshot timings, and includes `screenshotDataUrl` + `timings` in `CapturePageResponse`.
+- **Overlay renderer (`src/lib/overlay.ts`):** Draws numbered boxes (`element.id`) over the screenshot using `@privacy-agent/core` coordinate math (aligning `devicePixelRatio`, zoom, and scroll offset), color-coded by `source`/`interactive`, and exports PNG data URL / Blob.
+- **Side panel UI:** Displays `dom_quality` metrics (`DOM %`, `<canvas>` count, `"Likely canvas page"` flag) and renders the `overlay.png` preview.
+- **DEV-ONLY debug export:** In `devdebugger` builds (`build:dev`, adding `"downloads"` permission), `"Export debug bundle"` uses `chrome.downloads` to write `agent-debug/<timestamp>/{snapshot.json,screenshot.png,overlay.png,meta.json}` into Chrome's Downloads folder. Normal `pnpm build` excludes `"downloads"` and `"debugger"`.
+
 ## Invariants
 
 - Manifest V3 (`manifest_version: 3`).

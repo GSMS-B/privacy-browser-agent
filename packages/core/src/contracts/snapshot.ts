@@ -56,15 +56,36 @@ export const FrameInfoSchema = z.object({
 
 export type FrameInfo = z.infer<typeof FrameInfoSchema>;
 
-/** Viewport dimensions and scroll offset at snapshot time. */
+/** Viewport dimensions, scroll offset, and optional DPR at snapshot time. */
 export const ViewportSchema = z.object({
   width: z.number().nonnegative(),
   height: z.number().nonnegative(),
   scrollX: z.number(),
   scrollY: z.number(),
+  devicePixelRatio: z.number().positive().optional(),
 });
 
 export type Viewport = z.infer<typeof ViewportSchema>;
+
+/** Metric quantifying DOM viewport coverage and canvas presence. */
+export const DomQualitySchema = z.object({
+  visibleAreaCoverage: z.number().min(0).max(1),
+  canvasCount: z.number().int().nonnegative(),
+  canvasAreaCoverage: z.number().min(0).max(1),
+  likelyCanvasPage: z.boolean(),
+  reason: z.string().optional(),
+});
+
+export type DomQuality = z.infer<typeof DomQualitySchema>;
+
+/** Capture timing breakdown in milliseconds. */
+export const CaptureTimingsSchema = z.object({
+  domMs: z.number().nonnegative(),
+  screenshotMs: z.number().nonnegative(),
+  totalMs: z.number().nonnegative(),
+});
+
+export type CaptureTimings = z.infer<typeof CaptureTimingsSchema>;
 
 /** Structured observation of a web page returned by perception. */
 export const PageSnapshotSchema = z.object({
@@ -75,6 +96,7 @@ export const PageSnapshotSchema = z.object({
   frames: z.array(FrameInfoSchema),
   elements: z.array(ElementSchema),
   hash: z.string(),
+  domQuality: DomQualitySchema.optional(),
   truncated: z.boolean().optional(),
   totalElementsBeforeBudget: z.number().int().nonnegative().optional(),
   estimatedTokens: z.number().int().nonnegative().optional(),
@@ -94,7 +116,7 @@ export const SnapshotDiffSchema = z.object({
 
 export type SnapshotDiff = z.infer<typeof SnapshotDiffSchema>;
 
-/** Side-panel -> background request to capture the active tab snapshot. */
+/** Side-panel -> background request to capture the active tab snapshot + visible screenshot. */
 export const CapturePageRequestSchema = z.object({
   type: z.literal('CAPTURE_PAGE'),
   requestId: z.string().min(1),
@@ -103,13 +125,15 @@ export const CapturePageRequestSchema = z.object({
 
 export type CapturePageRequest = z.infer<typeof CapturePageRequestSchema>;
 
-/** Background -> side-panel response carrying the captured PageSnapshot or error. */
+/** Background -> side-panel response carrying the captured PageSnapshot, screenshot, or error. */
 export const CapturePageResponseSchema = z.object({
   type: z.literal('CAPTURE_PAGE_RESULT'),
   requestId: z.string().min(1),
   ok: z.boolean(),
   snapshot: PageSnapshotSchema.optional(),
   diff: SnapshotDiffSchema.optional(),
+  screenshotDataUrl: z.string().optional(),
+  timings: CaptureTimingsSchema.optional(),
   error: z.string().optional(),
 });
 
@@ -135,6 +159,31 @@ export const CaptureAxTreeResponseSchema = z.object({
 
 export type CaptureAxTreeResponse = z.infer<typeof CaptureAxTreeResponseSchema>;
 
+/** Side-panel -> background dev-only request to save debug bundle via chrome.downloads. */
+export const ExportDebugBundleRequestSchema = z.object({
+  type: z.literal('EXPORT_DEBUG_BUNDLE'),
+  requestId: z.string().min(1),
+  timestamp: z.number().nonnegative(),
+  folderTimestamp: z.string().min(1),
+  snapshot: PageSnapshotSchema,
+  screenshotDataUrl: z.string().min(1),
+  overlayDataUrl: z.string().min(1),
+  timings: CaptureTimingsSchema.optional(),
+});
+
+export type ExportDebugBundleRequest = z.infer<typeof ExportDebugBundleRequestSchema>;
+
+/** Background -> side-panel dev-only response for debug export. */
+export const ExportDebugBundleResponseSchema = z.object({
+  type: z.literal('EXPORT_DEBUG_BUNDLE_RESULT'),
+  requestId: z.string().min(1),
+  ok: z.boolean(),
+  folder: z.string().optional(),
+  error: z.string().optional(),
+});
+
+export type ExportDebugBundleResponse = z.infer<typeof ExportDebugBundleResponseSchema>;
+
 export function parsePageSnapshot(input: unknown): PageSnapshot {
   return PageSnapshotSchema.parse(input);
 }
@@ -153,4 +202,12 @@ export function parseCaptureAxTreeRequest(input: unknown): CaptureAxTreeRequest 
 
 export function parseCaptureAxTreeResponse(input: unknown): CaptureAxTreeResponse {
   return CaptureAxTreeResponseSchema.parse(input);
+}
+
+export function parseExportDebugBundleRequest(input: unknown): ExportDebugBundleRequest {
+  return ExportDebugBundleRequestSchema.parse(input);
+}
+
+export function parseExportDebugBundleResponse(input: unknown): ExportDebugBundleResponse {
+  return ExportDebugBundleResponseSchema.parse(input);
 }

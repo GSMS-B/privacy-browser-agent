@@ -1,10 +1,13 @@
 import {
   PageSnapshotSchema,
+  computeDomQuality,
   estimateTokens,
   hashSnapshot,
+  type BBox,
   type Element as SnapshotElement,
   type FrameInfo,
   type PageSnapshot,
+  type Viewport,
 } from '@privacy-agent/core';
 import { extractVisibleText, resolveAccessibleName } from './accessible-name';
 import {
@@ -15,7 +18,7 @@ import {
   isInformativeElement,
   isInteractiveElement,
 } from './role-state';
-import { getSafeBBox, isElementVisible } from './visibility';
+import { getSafeBBox, isElementHidden, isElementVisible } from './visibility';
 
 export interface BuildSnapshotOptions {
   /** Frame identifier assigned by chrome.scripting (0 = top frame). */
@@ -47,6 +50,18 @@ function truncate(text: string, maxLen: number): string {
   return `${text.slice(0, Math.max(0, maxLen - 3))}...`;
 }
 
+function offsetBBox(bbox: BBox, offsetX: number, offsetY: number): BBox {
+  if (offsetX === 0 && offsetY === 0) {
+    return bbox;
+  }
+  return {
+    x: Number((bbox.x + offsetX).toFixed(1)),
+    y: Number((bbox.y + offsetY).toFixed(1)),
+    width: bbox.width,
+    height: bbox.height,
+  };
+}
+
 /**
  * Builds a structured, Zod-validated PageSnapshot from a live Document,
  * traversing open/closed shadow roots and accessible same-origin iframes.
@@ -63,6 +78,7 @@ export function buildSnapshot(doc: Document, options: BuildSnapshotOptions = {})
 
   const frames: FrameInfo[] = [];
   const elements: SnapshotElement[] = [];
+  const canvasBboxes: BBox[] = [];
   let nextElId = 1;
   let nextSubFrameId = topFrameId === 0 ? 1 : topFrameId * 100 + 1;
 
@@ -86,6 +102,8 @@ export function buildSnapshot(doc: Document, options: BuildSnapshotOptions = {})
     frameId: number,
     parentFrameId: number | undefined,
     isTop: boolean,
+    offsetX: number,
+    offsetY: number,
   ): void {
     const url = curDoc.location?.href || 'about:blank';
     frames.push({
@@ -110,6 +128,22 @@ export function buildSnapshot(doc: Document, options: BuildSnapshotOptions = {})
         const tag = el.tagName.toLowerCase();
         if (SKIP_SUBTREE_TAGS.has(el.tagName.toUpperCase())) {
           return;
+        }
+
+        if (tag === 'canvas' && !isElementHidden(el, curWin)) {
+          const canvasRect = getSafeBBox(el);
+          if (canvasRect.width > 0 && canvasRect.height > 0) {
+            canvasBboxes.push(offsetBBox(canvasRect, offsetX, offsetY));
+          } else {
+            // Fallback using canvas intrinsic attributes only if layout bbox is 0 in JSDOM
+            const attrW = Number((el as HTMLCanvasElement).width || 0);
+            const attrH = Number((el as HTMLCanvasElement).height || 0);
+            const rootRect = curDoc.documentElement?.getBoundingClientRect();
+            const hasLayout = Boolean(rootRect && (rootRect.width > 0 || rootRect.height > 0));
+            if (!hasLayout && attrW > 0 && attrH > 0) {
+              canvasBboxes.push({ x: offsetX, y: offsetY, width: attrW, height: attrH });
+            }
+          }
         }
 
         const role = inferRole(el, curWin);
@@ -139,7 +173,7 @@ export function buildSnapshot(doc: Document, options: BuildSnapshotOptions = {})
                 ...(value !== undefined ? { value: truncate(value, maxTextLength) } : {}),
                 ...(placeholder !== undefined ? { placeholder } : {}),
                 state: extractState(el, curDoc),
-                bbox: getSafeBBox(el),
+                bbox: offsetBBox(getSafeBBox(el), offsetX, offsetY),
                 visible,
                 interactive,
                 fingerprint: computeFingerprint(el, role, name),
@@ -161,9 +195,18 @@ export function buildSnapshot(doc: Document, options: BuildSnapshotOptions = {})
             const iframe = el as HTMLIFrameElement;
             const childDoc = iframe.contentDocument;
             if (childDoc && childDoc.documentElement) {
+              const iframeRect = getSafeBBox(el);
               const childFrameId = nextSubFrameId;
               nextSubFrameId += 1;
-              visitDocument(childDoc, childDoc.defaultView ?? curWin, childFrameId, frameId, false);
+              visitDocument(
+                childDoc,
+                childDoc.defaultView ?? curWin,
+                childFrameId,
+                frameId,
+                false,
+                offsetX + iframeRect.x,
+                offsetY + iframeRect.y,
+              );
             }
           } catch {
             // Cross-origin iframes are handled separately via allFrames injection.
@@ -183,22 +226,31 @@ export function buildSnapshot(doc: Document, options: BuildSnapshotOptions = {})
     }
   }
 
-  visitDocument(doc, rootWin, topFrameId, options.parentFrameId, topFrameId === 0);
+  visitDocument(doc, rootWin, topFrameId, options.parentFrameId, topFrameId === 0, 0, 0);
 
   const url = doc.location?.href || 'about:blank';
+  const viewport: Viewport = {
+    width: Math.max(0, rootWin?.innerWidth ?? 1280),
+    height: Math.max(0, rootWin?.innerHeight ?? 720),
+    scrollX: rootWin?.scrollX ?? 0,
+    scrollY: rootWin?.scrollY ?? 0,
+    devicePixelRatio:
+      typeof rootWin?.devicePixelRatio === 'number' && rootWin.devicePixelRatio > 0
+        ? rootWin.devicePixelRatio
+        : 1,
+  };
+
+  const domQuality = computeDomQuality({ viewport, elements, canvasBboxes });
+
   const snapshotBase: PageSnapshot = {
     url,
     title: doc.title || '',
     timestamp: Date.now(),
-    viewport: {
-      width: Math.max(0, rootWin?.innerWidth ?? 1280),
-      height: Math.max(0, rootWin?.innerHeight ?? 720),
-      scrollX: rootWin?.scrollX ?? 0,
-      scrollY: rootWin?.scrollY ?? 0,
-    },
+    viewport,
     frames,
     elements,
     hash: '',
+    domQuality,
   };
 
   const hash = hashSnapshot(snapshotBase);
