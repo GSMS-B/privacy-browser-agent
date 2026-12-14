@@ -4,8 +4,8 @@ Mark a phase done only when: (1) the human checks in its report pass,
 (2) `pnpm check` passes, (3) a second AI review found no blocking issue,
 (4) it is committed, tagged and pushed.
 
-- [ ] P0   Setup               tag: p0-setup          date: ____
-- [ ] P0B  Risk checks         tag: p0b-spikes        date: ____
+- [x] P0   Setup               tag: p0-setup          date: 2026-12-14
+- [x] P0B  Risk checks         tag: p0b-spikes        date: 2026-12-14
 - [ ] P1   Eyes (page reading) tag: p1-eyes           date: ____
 - [ ] P2   Screenshots + debug tag: p2-screens        date: ____
 - [ ] P3   Shield (privacy)    tag: p3-shield         date: ____   <- Review 1 demo

@@ -5,4 +5,7 @@ dist/
 coverage/
 pnpm-lock.yaml
 docs/
+spikes/**/ext/vendor/
+spikes/**/ext/models/
+spikes/**/pnpm-lock.yaml
 

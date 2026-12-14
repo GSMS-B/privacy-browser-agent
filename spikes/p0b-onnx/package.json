@@ -1,0 +1,13 @@
+{
+  "name": "spike-p0b-onnx",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prepare-spike": "node scripts/prepare-spike.mjs",
+    "measure": "node scripts/measure-size.mjs"
+  },
+  "dependencies": {
+    "onnxruntime-web": "1.31.1"
+  }
+}

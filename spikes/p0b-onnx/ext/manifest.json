@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "P0B ONNX Risk Check (Spike)",
+  "version": "0.0.1",
+  "description": "Throwaway Phase 0B spike: ONNX Runtime Web in offscreen document (WebGPU + WASM fallback).",
+  "permissions": ["offscreen"],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self';"
+  }
+}

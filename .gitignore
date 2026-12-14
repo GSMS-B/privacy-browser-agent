@@ -16,6 +16,10 @@ coverage/
 *.log
 agent-debug/
 
+# Phase 0B spike generated runtime & downloaded test model
+spikes/**/ext/vendor/
+spikes/**/ext/models/
+
 # OS / editor
 .DS_Store
 Thumbs.db

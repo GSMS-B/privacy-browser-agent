@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>P0B ONNX Spike</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        width: 360px;
+        margin: 12px;
+        font-size: 13px;
+      }
+      .actions {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 10px;
+      }
+      button {
+        padding: 6px 10px;
+        cursor: pointer;
+      }
+      pre {
+        background: #f3f4f6;
+        padding: 10px;
+        border-radius: 6px;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+    </style>
+  </head>
+  <body>
+    <h2>P0B ONNX Offscreen Spike</h2>
+    <div class="actions">
+      <button id="run-auto" type="button">Run Auto (WebGPU &rarr; WASM)</button>
+      <button id="run-wasm" type="button">Force WASM</button>
+    </div>
+    <pre id="output">Click a button to benchmark offscreen ONNX inference.</pre>
+    <script type="module" src="./popup.js"></script>
+  </body>
+</html>
