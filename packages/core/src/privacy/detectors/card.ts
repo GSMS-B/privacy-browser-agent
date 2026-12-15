@@ -4,17 +4,18 @@ import type { PrivacyDetector } from '../types';
 import {
   collectRegexFindings,
   hasContextKeyword,
+  hasElementLabelContext,
   hasNonDigitBoundaries,
   passesLuhn,
 } from './utils';
 
-const CARD_PATTERN = /(?:\d[ -]?){12,18}\d/g;
-const CARD_CONTEXT_PATTERN = /\b(?:card|credit|debit|cvv|cc|pan|visa|mastercard|rupay|amex)\b/i;
+const CARD_PATTERN = /(?<![A-Za-z0-9])(?:\d[ -]?){12,18}\d/g;
+const CARD_CONTEXT_PATTERN = /\b(?:card|credit|debit|cvv2?|cvc|cc|visa|mastercard|rupay|amex)\b/i;
 
 /**
  * Regex + Luhn checksum detector for payment card numbers.
- * Falls back to masking near-miss numbers failing Luhn when a card keyword sits within 40 chars
- * or inside a card-labelled field.
+ * Requires a plausible IIN prefix (`2-6` or `8`) for bare Luhn matches, or
+ * a card keyword within 40 chars / labelled field for near-miss card typos.
  */
 export const cardDetector: PrivacyDetector = {
   id: 'card',
@@ -30,14 +31,16 @@ export const cardDetector: PrivacyDetector = {
           return false;
         }
         const digits = rawMatch.replace(/\D/g, '');
-        if (passesLuhn(digits)) {
-          return true;
-        }
         if (digits.length < 13 || digits.length > 19 || /^(\d)\1+$/.test(digits)) {
           return false;
         }
-        const labelContext = [el.autocomplete, el.fieldName, el.name].filter(Boolean).join(' ');
-        if (/cc-number|\bcard\b/i.test(labelContext)) {
+        if (/^[2-6]|^8/.test(digits) && passesLuhn(digits)) {
+          return true;
+        }
+        if (el.autocomplete?.toLowerCase().includes('cc-number')) {
+          return true;
+        }
+        if (hasElementLabelContext(el, /\bcard\b/i)) {
           return true;
         }
         return hasContextKeyword(fullText, start, end, CARD_CONTEXT_PATTERN, 40);

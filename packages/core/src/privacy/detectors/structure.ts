@@ -67,8 +67,16 @@ const FIELD_CUE_RULES: readonly { pattern: RegExp; class: PiiClass }[] = [
       /\b(card[\s_-]*(?:number|no)|cc[\s_-]*num(?:ber)?|credit[\s_-]*card|debit[\s_-]*card|iban|routing[\s_-]*number)\b/i,
     class: 'CARD',
   },
-  { pattern: /\b(aadhaar|aadhar|uidai)\b/i, class: 'AADHAAR' },
+  { pattern: /(?:\b(?:aadhaar|aadhar|uidai)\b|आधार|ఆధార్)/i, class: 'AADHAAR' },
   { pattern: /\b(virtual[\s_-]*id|aadhaar[\s_-]*vid)\b/i, class: 'AADHAAR_VID' },
+  {
+    pattern:
+      /\b(apaar(?:[\s_-]*id)?|academic[\s_-]*bank(?:[\s_-]*of[\s_-]*credits)?|abc[\s_-]*id)\b/i,
+    class: 'APAAR',
+  },
+  { pattern: /\b(udyam)\b/i, class: 'UDYAM' },
+  { pattern: /\b(esic|esi[\s_-]*(?:no|number))\b/i, class: 'ESIC' },
+  { pattern: /\b(ckyc|central[\s_-]*kyc)\b/i, class: 'CKYC' },
   { pattern: /\b(abha|health[\s_-]*id)\b/i, class: 'ABHA' },
   { pattern: /\b(uan|epfo?[\s_-]*no)\b/i, class: 'UAN' },
   { pattern: /\b(pran|nps[\s_-]*no)\b/i, class: 'PRAN' },
@@ -89,7 +97,10 @@ const FIELD_CUE_RULES: readonly { pattern: RegExp; class: PiiClass }[] = [
   { pattern: /\b(bank[\s_-]*account|account[\s_-]*(?:no|number)|a\/c)\b/i, class: 'BANK_ACCOUNT' },
   { pattern: /\b(ifsc[\s_-]*(?:code)?)\b/i, class: 'IFSC' },
   { pattern: /\b(upi[\s_-]*(?:id)?|vpa)\b/i, class: 'UPI' },
-  { pattern: /\b(dob|d\.o\.b|date[\s_-]*of[\s_-]*birth|birth[\s_-]*date)\b/i, class: 'DOB' },
+  {
+    pattern: /(?:\b(?:dob|d\.o\.b|date[\s_-]*of[\s_-]*birth|birth[\s_-]*date)\b|जन्म)/i,
+    class: 'DOB',
+  },
   { pattern: /\b(e-?mail)\b/i, class: 'EMAIL' },
   { pattern: /\b(phone|mobile|telephone|whatsapp|contact[\s_-]*(?:no|number))\b/i, class: 'PHONE' },
   {
@@ -150,7 +161,7 @@ function classifyByStructure(el: Element): PiiClass | undefined {
   return undefined;
 }
 
-const INLINE_KV_PATTERN = /^([A-Za-z][A-Za-z0-9\s/.'-]{1,36}):\s+(.+)$/;
+const INLINE_KV_PATTERN = /^([A-Za-z][A-Za-z0-9\s/.'-]{1,36}):\s+([^|;\n]+)$/;
 const DELIVERY_HEADER_PATTERN =
   /^(?:deliver\s*to|delivery\s*address|ship(?:ping)?\s*to|shipping\s*address|billing\s*(?:to|address)|recipient)\s*:?$/i;
 const ADDRESS_TAG_BADGES = new Set(['home', 'work', 'office', 'other', 'default']);

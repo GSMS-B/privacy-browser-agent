@@ -472,4 +472,84 @@ describe('P3.1 complete detector suite (positive + negative + context rules)', (
     expect(serialized).not.toContain('sub@example.com');
     expect(res.sanitizedObs?.frames[0]?.title).toContain('[EMAIL_1]');
   });
+
+  it('ports pii_reference upgrades: Unicode normalization, expanded tokens/PEM, APAAR ID, TG plates, landline/0-mobile, ABHA address, UDYAM, ESIC/CKYC/IMEI/MAC, and relation names while preserving decoys', async () => {
+    const snap = makeSnap([
+      makeEl({
+        id: 'e1',
+        role: 'p',
+        tag: 'p',
+        interactive: false,
+        name: 'Unicode',
+        text: 'आधार: २३४५ ६७८९ ०१२४ | zero-width 2345\u200b6789\u200b0124 | जन्म: 14/02/1999',
+      }),
+      makeEl({
+        id: 'e2',
+        role: 'p',
+        tag: 'p',
+        interactive: false,
+        name: 'Secrets',
+        text: '-----BEGIN RSA PRIVATE KEY----- | gsk_abcdefghijklmnopqrstuvwxyz123456 | hf_abcdefghijklmnopqrstuvwxyz123456 | nvapi-abcdefghijklmnopqrstuvwxyz123456 | api_key = abcd1234efgh5678ijkl',
+      }),
+      makeEl({
+        id: 'e3',
+        role: 'p',
+        tag: 'p',
+        interactive: false,
+        name: 'APAAR & IDs',
+        text: 'APAAR ID: 4123 5678 9012 | ESIC 12345678901234567 | CKYC 12345678901234 | UDYAM-KA-01-1234567 | IMEI 356938035643809 | MAC 00:1A:2B:3C:4D:5E | ABHA asha.k@abdm',
+      }),
+      makeEl({
+        id: 'e4',
+        role: 'p',
+        tag: 'p',
+        interactive: false,
+        name: 'Phones & Plates & Relation Name',
+        text: 'Vehicle TG07AB1234 | Mob 09123456789 | Landline 040-23456789 | S/o Ramesh Kumar',
+      }),
+      makeEl({
+        id: 'e5',
+        role: 'p',
+        tag: 'p',
+        interactive: false,
+        name: 'Reference Decoys',
+        text: 'APAAR zero 000000000000 | part QWERT5678P shipped | AS 12 people | uuid 550e8400-e29b-41d4-a716-446655440000 | sha 9fceb02d0ae598e95dc970b74767f19372d61af8 | bare 4123 5678 9012',
+      }),
+    ]);
+
+    const res = await sanitizeSnapshotWithGate({
+      snapshot: snap,
+      policyInput: { endpointUrl: 'https://openrouter.ai/api/v1' },
+    });
+
+    const p0 = res.sanitizedObs?.elements[0]?.text ?? '';
+    expect(p0).toContain('[AADHAAR_1]');
+    expect(p0).toContain('[DOB_1]');
+
+    const p1 = res.sanitizedObs?.elements[1]?.text ?? '';
+    expect(p1).not.toContain('BEGIN RSA PRIVATE KEY');
+    expect(p1).not.toContain('gsk_');
+    expect(p1).not.toContain('hf_');
+    expect(p1).not.toContain('nvapi-');
+    expect(p1).not.toContain('abcd1234efgh5678ijkl');
+
+    const p2 = res.sanitizedObs?.elements[2]?.text ?? '';
+    expect(p2).toContain('[APAAR_1]');
+    expect(p2).toContain('[ESIC_1]');
+    expect(p2).toContain('[CKYC_1]');
+    expect(p2).toContain('[UDYAM_1]');
+    expect(p2).toContain('[DEVICE_ID_1]');
+    expect(p2).toContain('[ABHA_1]');
+
+    const p3 = res.sanitizedObs?.elements[3]?.text ?? '';
+    expect(p3).toContain('[VEHICLE_1]');
+    expect(p3).toContain('[PHONE_1]');
+    expect(p3).toContain('[PHONE_2]');
+    expect(p3).toContain('S/o [NAME_1]');
+
+    // Decoys must remain untouched!
+    expect(res.sanitizedObs?.elements[4]?.text).toBe(
+      'APAAR zero 000000000000 | part QWERT5678P shipped | AS 12 people | uuid 550e8400-e29b-41d4-a716-446655440000 | sha 9fceb02d0ae598e95dc970b74767f19372d61af8 | bare 4123 5678 9012',
+    );
+  });
 });

@@ -5,20 +5,35 @@ import {
   CapturePageResponseSchema,
   ClearVaultRequestSchema,
   ClearVaultResponseSchema,
+  DeleteProviderRequestSchema,
+  DeleteProviderResponseSchema,
   ExportDebugBundleRequestSchema,
   ExportDebugBundleResponseSchema,
   GetVaultRequestSchema,
   GetVaultResponseSchema,
+  ListProvidersRequestSchema,
+  ListProvidersResponseSchema,
+  OpenAICompatibleAdapter,
   PageSnapshotSchema,
+  SaveProviderRequestSchema,
+  SaveProviderResponseSchema,
+  TestProviderConnectionRequestSchema,
+  TestProviderConnectionResponseSchema,
+  TestProviderModelRequestSchema,
+  TestProviderModelResponseSchema,
   compressSnapshot,
   diffSnapshots,
   mergeFrameSnapshots,
+  runProviderModelEval,
   sanitizeSnapshotWithGate,
+  scrubProviderSecrets,
   type CapturePageRequest,
   type PageSnapshot,
+  type SaveProviderRequest,
 } from '@privacy-agent/core';
 import { browser } from 'wxt/browser';
 import { defineBackground } from 'wxt/utils/define-background';
+import { createChromeLocalProviderStore } from '../lib/provider-store';
 import { formatCaptureError, isRestrictedUrl } from '../lib/tab-guard';
 import { createChromeSessionVault } from '../lib/vault';
 
@@ -318,6 +333,141 @@ async function handleExportDebugBundle(
   }
 }
 
+async function handleListProviders(requestId: string) {
+  try {
+    const store = createChromeLocalProviderStore();
+    const providers = await store.listPublic();
+    return ListProvidersResponseSchema.parse({
+      type: 'LIST_PROVIDERS_RESULT',
+      requestId,
+      ok: true,
+      providers,
+    });
+  } catch (err) {
+    return ListProvidersResponseSchema.parse({
+      type: 'LIST_PROVIDERS_RESULT',
+      requestId,
+      ok: false,
+      error: scrubProviderSecrets(err instanceof Error ? err.message : String(err), []),
+    });
+  }
+}
+
+async function handleSaveProvider(req: SaveProviderRequest) {
+  try {
+    const store = createChromeLocalProviderStore();
+    const provider = await store.save(req.provider, {
+      keepExistingKeyIfEmpty: req.keepExistingKeyIfEmpty,
+    });
+    return SaveProviderResponseSchema.parse({
+      type: 'SAVE_PROVIDER_RESULT',
+      requestId: req.requestId,
+      ok: true,
+      provider,
+    });
+  } catch (err) {
+    const secrets = req.provider.apiKey ? [req.provider.apiKey] : [];
+    return SaveProviderResponseSchema.parse({
+      type: 'SAVE_PROVIDER_RESULT',
+      requestId: req.requestId,
+      ok: false,
+      error: scrubProviderSecrets(err instanceof Error ? err.message : String(err), secrets),
+    });
+  }
+}
+
+async function handleDeleteProvider(requestId: string, providerId: string) {
+  try {
+    const store = createChromeLocalProviderStore();
+    await store.remove(providerId);
+    return DeleteProviderResponseSchema.parse({
+      type: 'DELETE_PROVIDER_RESULT',
+      requestId,
+      ok: true,
+    });
+  } catch (err) {
+    return DeleteProviderResponseSchema.parse({
+      type: 'DELETE_PROVIDER_RESULT',
+      requestId,
+      ok: false,
+      error: scrubProviderSecrets(err instanceof Error ? err.message : String(err), []),
+    });
+  }
+}
+
+async function handleTestProviderConnection(requestId: string, providerId: string) {
+  let providerApiKey: string | undefined;
+  try {
+    const store = createChromeLocalProviderStore();
+    const provider = await store.getDecrypted(providerId);
+    if (!provider) {
+      return TestProviderConnectionResponseSchema.parse({
+        type: 'TEST_PROVIDER_CONNECTION_RESULT',
+        requestId,
+        ok: false,
+        error: `Provider "${providerId}" was not found.`,
+      });
+    }
+    providerApiKey = provider.apiKey;
+    const adapter = new OpenAICompatibleAdapter();
+    const result = await adapter.listModels(provider, 12_000);
+    return TestProviderConnectionResponseSchema.parse({
+      type: 'TEST_PROVIDER_CONNECTION_RESULT',
+      requestId,
+      ok: result.ok,
+      ...(result.models.length > 0 ? { models: result.models } : {}),
+      latencyMs: result.latencyMs,
+      ...(result.error !== undefined ? { error: result.error } : {}),
+    });
+  } catch (err) {
+    return TestProviderConnectionResponseSchema.parse({
+      type: 'TEST_PROVIDER_CONNECTION_RESULT',
+      requestId,
+      ok: false,
+      error: scrubProviderSecrets(
+        err instanceof Error ? err.message : String(err),
+        providerApiKey ? [providerApiKey] : [],
+      ),
+    });
+  }
+}
+
+async function handleTestProviderModel(requestId: string, providerId: string) {
+  let providerApiKey: string | undefined;
+  try {
+    const store = createChromeLocalProviderStore();
+    const provider = await store.getDecrypted(providerId);
+    if (!provider) {
+      return TestProviderModelResponseSchema.parse({
+        type: 'TEST_PROVIDER_MODEL_RESULT',
+        requestId,
+        ok: false,
+        error: `Provider "${providerId}" was not found.`,
+      });
+    }
+    providerApiKey = provider.apiKey;
+    const adapter = new OpenAICompatibleAdapter();
+    const evalResult = await runProviderModelEval(adapter, provider);
+    return TestProviderModelResponseSchema.parse({
+      type: 'TEST_PROVIDER_MODEL_RESULT',
+      requestId,
+      ok: evalResult.ok,
+      evalResult,
+      ...(evalResult.error !== undefined ? { error: evalResult.error } : {}),
+    });
+  } catch (err) {
+    return TestProviderModelResponseSchema.parse({
+      type: 'TEST_PROVIDER_MODEL_RESULT',
+      requestId,
+      ok: false,
+      error: scrubProviderSecrets(
+        err instanceof Error ? err.message : String(err),
+        providerApiKey ? [providerApiKey] : [],
+      ),
+    });
+  }
+}
+
 export default defineBackground(() => {
   void browser.sidePanel?.setPanelBehavior?.({ openPanelOnActionClick: false }).catch(() => {});
 
@@ -355,6 +505,44 @@ export default defineBackground(() => {
     const debugReq = ExportDebugBundleRequestSchema.safeParse(message);
     if (debugReq.success) {
       void handleExportDebugBundle(debugReq.data).then(sendResponse);
+      return true;
+    }
+
+    const listProvidersReq = ListProvidersRequestSchema.safeParse(message);
+    if (listProvidersReq.success) {
+      void handleListProviders(listProvidersReq.data.requestId).then(sendResponse);
+      return true;
+    }
+
+    const saveProviderReq = SaveProviderRequestSchema.safeParse(message);
+    if (saveProviderReq.success) {
+      void handleSaveProvider(saveProviderReq.data).then(sendResponse);
+      return true;
+    }
+
+    const deleteProviderReq = DeleteProviderRequestSchema.safeParse(message);
+    if (deleteProviderReq.success) {
+      void handleDeleteProvider(
+        deleteProviderReq.data.requestId,
+        deleteProviderReq.data.providerId,
+      ).then(sendResponse);
+      return true;
+    }
+
+    const testConnReq = TestProviderConnectionRequestSchema.safeParse(message);
+    if (testConnReq.success) {
+      void handleTestProviderConnection(
+        testConnReq.data.requestId,
+        testConnReq.data.providerId,
+      ).then(sendResponse);
+      return true;
+    }
+
+    const testModelReq = TestProviderModelRequestSchema.safeParse(message);
+    if (testModelReq.success) {
+      void handleTestProviderModel(testModelReq.data.requestId, testModelReq.data.providerId).then(
+        sendResponse,
+      );
       return true;
     }
 

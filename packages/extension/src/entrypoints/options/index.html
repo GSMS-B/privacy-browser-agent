@@ -3,13 +3,301 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Privacy Browser Agent — Options</title>
+    <title>Privacy Browser Agent — Providers</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font-family:
+          system-ui,
+          -apple-system,
+          sans-serif;
+        font-size: 13px;
+        --accent: #2563eb;
+        --border: rgba(127, 127, 127, 0.28);
+        --surface: rgba(127, 127, 127, 0.08);
+        --ok: #15803d;
+        --warn: #b45309;
+        --err: #b91c1c;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0 auto;
+        max-width: 920px;
+        padding: 20px 18px 40px;
+        line-height: 1.45;
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 12px;
+        padding-bottom: 14px;
+        border-bottom: 1px solid var(--border);
+        margin-bottom: 18px;
+      }
+      h1 {
+        font-size: 18px;
+        margin: 0 0 4px;
+      }
+      h2 {
+        font-size: 14px;
+        margin: 0 0 10px;
+      }
+      .muted {
+        opacity: 0.72;
+        font-size: 12px;
+      }
+      .mono {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 12px;
+      }
+      .card {
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 14px;
+        margin-bottom: 16px;
+        background: var(--surface);
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+      }
+      .grid-2 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 12px;
+      }
+      label.field {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-weight: 500;
+        font-size: 12px;
+      }
+      input[type='text'],
+      input[type='url'],
+      input[type='password'],
+      input[type='number'],
+      select {
+        width: 100%;
+        padding: 7px 9px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        background: transparent;
+        color: inherit;
+        font: inherit;
+      }
+      button {
+        padding: 6px 11px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        background: transparent;
+        color: inherit;
+        cursor: pointer;
+        font: inherit;
+        font-size: 12px;
+        font-weight: 500;
+      }
+      button.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #ffffff;
+      }
+      button.danger {
+        border-color: var(--err);
+        color: var(--err);
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      .pill {
+        display: inline-block;
+        padding: 2px 7px;
+        border-radius: 4px;
+        border: 1px solid var(--border);
+        font-size: 11px;
+        font-weight: 600;
+      }
+      .pill.ok {
+        border-color: var(--ok);
+        color: var(--ok);
+      }
+      .pill.warn {
+        border-color: var(--warn);
+        color: var(--warn);
+      }
+      .pill.err {
+        border-color: var(--err);
+        color: var(--err);
+      }
+      .hint-box {
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 9px 11px;
+        margin-top: 10px;
+        font-size: 12px;
+      }
+      .provider-item {
+        border: 1px solid var(--border);
+        border-radius: 7px;
+        padding: 11px 12px;
+        margin-bottom: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .provider-top {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+      }
+      .eval-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 8px;
+        font-size: 12px;
+      }
+      .eval-table th,
+      .eval-table td {
+        border: 1px solid var(--border);
+        padding: 6px 8px;
+        text-align: left;
+      }
+      .model-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 8px;
+      }
+      .status-line {
+        min-height: 18px;
+        margin-bottom: 10px;
+        font-size: 12px;
+      }
+      .hidden {
+        display: none !important;
+      }
+    </style>
   </head>
   <body>
-    <main>
-      <h1>Options</h1>
-      <p>Provider and privacy settings will be added in later phases.</p>
-    </main>
+    <header>
+      <div>
+        <h1>LLM Providers &amp; Trust Zones</h1>
+        <div class="muted">
+          API keys are encrypted locally in <code>chrome.storage.local</code> (never synced, never
+          shown in UI, never sent to content scripts).
+        </div>
+        <div class="muted" style="margin-top: 4px">
+          Extension ID: <span id="ext-id" class="mono">unknown</span>
+        </div>
+      </div>
+      <div class="row">
+        <span id="localhost-perm-badge" class="pill warn">Localhost: checking...</span>
+        <button id="request-localhost-btn" type="button">Request localhost permission</button>
+      </div>
+    </header>
+
+    <div id="status-line" class="status-line muted"></div>
+
+    <section class="card">
+      <h2 id="form-heading">Add Provider</h2>
+      <form id="provider-form">
+        <input id="provider-id" type="hidden" value="" />
+        <div class="grid-2">
+          <label class="field">
+            Preset
+            <select id="preset-select"></select>
+          </label>
+          <label class="field">
+            Display Name
+            <input id="name-input" type="text" required placeholder="e.g. Google Gemini" />
+          </label>
+          <label class="field">
+            OpenAI-Compatible Base URL
+            <input
+              id="baseurl-input"
+              type="url"
+              required
+              placeholder="https://generativelanguage.googleapis.com/v1beta/openai"
+            />
+          </label>
+          <label class="field">
+            Model ID
+            <input
+              id="model-input"
+              type="text"
+              required
+              list="discovered-models"
+              placeholder="gemini-2.5-flash"
+            />
+            <datalist id="discovered-models"></datalist>
+          </label>
+          <label class="field">
+            API Key (encrypted at rest locally)
+            <input
+              id="apikey-input"
+              type="password"
+              autocomplete="off"
+              placeholder="Paste key (leave blank to keep saved key or for local servers)"
+            />
+            <span id="apikey-hint" class="muted"></span>
+          </label>
+          <label class="field">
+            Failover Priority (0 = primary)
+            <input id="priority-input" type="number" min="0" max="99" value="0" />
+          </label>
+        </div>
+
+        <div class="row" style="margin-top: 10px">
+          <label class="row" style="gap: 5px; font-size: 12px">
+            <input id="paid-tier-check" type="checkbox" />
+            Paid tier (Cloud Balanced instead of Strict)
+          </label>
+          <label class="row" style="gap: 5px; font-size: 12px">
+            <input id="trusted-lan-check" type="checkbox" />
+            Trust this LAN host
+          </label>
+          <label class="row" style="gap: 5px; font-size: 12px">
+            <input id="json-mode-check" type="checkbox" checked />
+            Supports JSON mode
+          </label>
+          <label class="row" style="gap: 5px; font-size: 12px">
+            <input id="enabled-check" type="checkbox" checked />
+            Enabled in router
+          </label>
+        </div>
+
+        <div id="trust-preview-box" class="hint-box"></div>
+        <div id="cors-hint-box" class="hint-box hidden"></div>
+
+        <div class="row" style="margin-top: 12px">
+          <button id="save-btn" type="submit" class="primary">Save Provider</button>
+          <button id="reset-form-btn" type="button">Reset / New</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="row" style="justify-content: space-between; margin-bottom: 10px">
+        <h2 style="margin: 0">Configured Providers (Failover Order)</h2>
+        <button id="refresh-btn" type="button">Refresh List</button>
+      </div>
+      <div id="provider-list" class="muted">Loading providers...</div>
+    </section>
+
+    <section id="test-output-card" class="card hidden">
+      <h2 id="test-output-title">Verification Output</h2>
+      <div id="test-output-body"></div>
+    </section>
+
     <script type="module" src="./main.ts"></script>
   </body>
 </html>

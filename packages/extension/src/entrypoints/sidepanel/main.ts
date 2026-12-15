@@ -18,11 +18,13 @@ import {
   type PolicyPreviewInput,
   type SanitizedObs,
 } from '@privacy-agent/core';
+import { browser } from 'wxt/browser';
 import { sendTypedRequest } from '../../lib/messaging';
 import { renderSnapshotOverlay } from '../../lib/overlay';
 import { redactScreenshot, renderRedactedSnapshotOverlay } from '../../lib/screenshot-redactor';
 
 const coreStatusEl = document.getElementById('core-status');
+const openOptionsBtn = document.getElementById('open-options-btn') as HTMLButtonElement | null;
 const policyPresetEl = document.getElementById('policy-preset') as HTMLSelectElement | null;
 const directSecretModeEl = document.getElementById(
   'direct-secret-mode',
@@ -88,10 +90,14 @@ if (coreStatusEl) {
   const health = parsePackageHealth({ package: '@privacy-agent/core', ready: true });
   coreStatusEl.textContent = health.ready
     ? isDevBuild
-      ? 'Shield v3.2 (Dev Debug)'
-      : 'Shield v3.2'
+      ? 'Providers v4 (Dev Debug)'
+      : 'Providers v4'
     : 'Error';
 }
+
+openOptionsBtn?.addEventListener('click', () => {
+  void browser.runtime.openOptionsPage();
+});
 
 if (isDevBuild) {
   axtreeBtn?.classList.remove('hidden');

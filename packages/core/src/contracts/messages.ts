@@ -6,6 +6,11 @@ import {
   PolicyPreviewInputSchema,
   SanitizedObsSchema,
 } from './privacy';
+import {
+  ModelEvalResultSchema,
+  ProviderConfigSchema,
+  PublicProviderConfigSchema,
+} from './providers';
 import { CaptureTimingsSchema, PageSnapshotSchema, SnapshotDiffSchema } from './snapshot';
 
 /** Side-panel -> background request to capture the active tab snapshot + screenshot + sanitized view. */
@@ -125,6 +130,96 @@ export const ExportDebugBundleResponseSchema = z.object({
 });
 
 export type ExportDebugBundleResponse = z.infer<typeof ExportDebugBundleResponseSchema>;
+
+/** Options/sidepanel -> background request to list configured providers (apiKeys omitted). */
+export const ListProvidersRequestSchema = z.object({
+  type: z.literal('LIST_PROVIDERS'),
+  requestId: z.string().min(1),
+  timestamp: z.number().nonnegative(),
+});
+export type ListProvidersRequest = z.infer<typeof ListProvidersRequestSchema>;
+
+export const ListProvidersResponseSchema = z.object({
+  type: z.literal('LIST_PROVIDERS_RESULT'),
+  requestId: z.string().min(1),
+  ok: z.boolean(),
+  providers: z.array(PublicProviderConfigSchema).optional(),
+  error: z.string().optional(),
+});
+export type ListProvidersResponse = z.infer<typeof ListProvidersResponseSchema>;
+
+/** Options -> background request to add/update a provider (plaintext apiKey stored encrypted locally only). */
+export const SaveProviderRequestSchema = z.object({
+  type: z.literal('SAVE_PROVIDER'),
+  requestId: z.string().min(1),
+  timestamp: z.number().nonnegative(),
+  provider: ProviderConfigSchema,
+  keepExistingKeyIfEmpty: z.boolean().optional(),
+});
+export type SaveProviderRequest = z.infer<typeof SaveProviderRequestSchema>;
+
+export const SaveProviderResponseSchema = z.object({
+  type: z.literal('SAVE_PROVIDER_RESULT'),
+  requestId: z.string().min(1),
+  ok: z.boolean(),
+  provider: PublicProviderConfigSchema.optional(),
+  error: z.string().optional(),
+});
+export type SaveProviderResponse = z.infer<typeof SaveProviderResponseSchema>;
+
+/** Options -> background request to remove a saved provider & its encrypted key. */
+export const DeleteProviderRequestSchema = z.object({
+  type: z.literal('DELETE_PROVIDER'),
+  requestId: z.string().min(1),
+  timestamp: z.number().nonnegative(),
+  providerId: z.string().min(1),
+});
+export type DeleteProviderRequest = z.infer<typeof DeleteProviderRequestSchema>;
+
+export const DeleteProviderResponseSchema = z.object({
+  type: z.literal('DELETE_PROVIDER_RESULT'),
+  requestId: z.string().min(1),
+  ok: z.boolean(),
+  error: z.string().optional(),
+});
+export type DeleteProviderResponse = z.infer<typeof DeleteProviderResponseSchema>;
+
+/** Options -> background request running `GET /models` via service worker only. */
+export const TestProviderConnectionRequestSchema = z.object({
+  type: z.literal('TEST_PROVIDER_CONNECTION'),
+  requestId: z.string().min(1),
+  timestamp: z.number().nonnegative(),
+  providerId: z.string().min(1),
+});
+export type TestProviderConnectionRequest = z.infer<typeof TestProviderConnectionRequestSchema>;
+
+export const TestProviderConnectionResponseSchema = z.object({
+  type: z.literal('TEST_PROVIDER_CONNECTION_RESULT'),
+  requestId: z.string().min(1),
+  ok: z.boolean(),
+  models: z.array(z.string()).optional(),
+  latencyMs: z.number().nonnegative().optional(),
+  error: z.string().optional(),
+});
+export type TestProviderConnectionResponse = z.infer<typeof TestProviderConnectionResponseSchema>;
+
+/** Options -> background request running 3-prompt JSON action + ID capability evaluation. */
+export const TestProviderModelRequestSchema = z.object({
+  type: z.literal('TEST_PROVIDER_MODEL'),
+  requestId: z.string().min(1),
+  timestamp: z.number().nonnegative(),
+  providerId: z.string().min(1),
+});
+export type TestProviderModelRequest = z.infer<typeof TestProviderModelRequestSchema>;
+
+export const TestProviderModelResponseSchema = z.object({
+  type: z.literal('TEST_PROVIDER_MODEL_RESULT'),
+  requestId: z.string().min(1),
+  ok: z.boolean(),
+  evalResult: ModelEvalResultSchema.optional(),
+  error: z.string().optional(),
+});
+export type TestProviderModelResponse = z.infer<typeof TestProviderModelResponseSchema>;
 
 export function parseCapturePageRequest(input: unknown): CapturePageRequest {
   return CapturePageRequestSchema.parse(input);

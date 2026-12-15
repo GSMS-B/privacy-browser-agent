@@ -3,11 +3,11 @@ import type { PageSnapshot } from '../../contracts/snapshot';
 import type { PrivacyDetector } from '../types';
 import { collectRegexFindings, hasNonDigitBoundaries, passesLuhn } from './utils';
 
-// Matches +91 / Indian 10-digit mobile numbers and international/US formatted phone numbers.
+// Matches +91 / 0-prefixed Indian 10-digit mobile, STD landlines, NANP, and E.164 formats.
 const PHONE_PATTERN =
-  /(?:\+91[\s.-]?[6-9]\d{4}[\s.-]?\d{5}|\+\d{1,3}[\s.-]?(?:\(?\d{2,4}\)?[\s.-]?){2,4}\d{2,4}|\(\d{3}\)[\s.-]?\d{3}[\s.-]?\d{4}|\b\d{3}[\s.-]\d{3}[\s.-]\d{4}\b|\b[6-9]\d{9}\b|\b[6-9]\d{4}[\s.-]\d{5}\b)/g;
+  /(?<![\d+])(?:\+91[\s.-]?[6-9]\d{4}[\s.-]?\d{5}|0[6-9]\d{4}[\s.-]?\d{5}|0\d{2,4}[\s-]\d{6,8}|\+\d{1,3}[\s.-]?(?:\(?\d{2,4}\)?[\s.-]?){2,4}\d{2,4}|\(\d{3}\)[\s.-]?\d{3}[\s.-]?\d{4}|\b\d{3}[\s.-]\d{3}[\s.-]\d{4}\b|\b[6-9]\d{9}\b|\b[6-9]\d{4}[\s.-]\d{5}\b)/g;
 
-/** Regex detector for phone numbers including Indian +91 and 10-digit formats. */
+/** Regex detector for Indian mobile/landline numbers and international phones. */
 export const phoneDetector: PrivacyDetector = {
   id: 'phone',
   layer: 'regex',
@@ -21,9 +21,9 @@ export const phoneDetector: PrivacyDetector = {
         if (!hasNonDigitBoundaries(fullText, start, end)) {
           return false;
         }
-        // Reject substrings that are actually embedded inside a grouped card/Aadhaar number.
+        // Reject substrings that sit inside a grouped card, ISBN, or Aadhaar number.
         const prevSlice = fullText.slice(Math.max(0, start - 5), start);
-        if (!rawMatch.startsWith('+') && /\d[\s-]$/.test(prevSlice)) {
+        if (!rawMatch.startsWith('+') && /\d[\s.-]$/.test(prevSlice)) {
           return false;
         }
         const digits = rawMatch.replace(/\D/g, '');

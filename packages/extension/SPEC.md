@@ -35,10 +35,16 @@ Chrome Manifest V3 extension packaging the background service worker, side panel
 
 - **Screenshot redactor (`src/lib/screenshot-redactor.ts`):** `redactScreenshot(screenshotDataUrl, snapshot, policyDecision, findings)` paints solid black `#000000` rectangles on a new HTML/OffscreenCanvas over DOM-derived sensitive bboxes (`cssBboxToScreenshotBbox`) and re-encodes a fresh PNG with zero original pixels inside masked boxes. Exports `screenshot.redacted.png` and `overlay.redacted.png` alongside raw captures.
 
+### Phase 4 (Providers & Options UI)
+
+- **Encrypted Local Key Store (`src/lib/provider-store.ts`):** Stores provider configs locally in `chrome.storage.local` (never `sync`, never exposed to content scripts or traces). API keys are encrypted via Web Crypto `AES-GCM` (`256`-bit non-extractable `CryptoKey` held in extension-origin IndexedDB) and stripped (`PublicProviderConfig` with `hasKey` only) before crossing into any UI message.
+- **Service-Worker-Only Network Execution (`background.ts`):** Handles `LIST_PROVIDERS`, `SAVE_PROVIDER`, `DELETE_PROVIDER`, `TEST_PROVIDER_CONNECTION` (`GET /models`), and `TEST_PROVIDER_MODEL` (`3`-prompt JSON action & ID eval) using `@privacy-agent/core`'s single `OpenAICompatibleAdapter`.
+- **Options Page (`src/entrypoints/options/`):** Add/edit/reorder providers from verified presets (`lmstudio`, `ollama`, `llamacpp`, `vllm`, `groq`, `openrouter`, `cerebras`, `gemini`, `nvidia_nim`, or `custom`), optional **Trust this LAN host** checkbox, never-echoed key input, **"Test connection"**, **"Test model"** (3-prompt score breakdown), runtime `chrome.runtime.id`-bound **CORS instructions** for Ollama (`OLLAMA_ORIGINS`) and LM Studio, and explicit **"Request localhost permission"** button using `optional_host_permissions`.
+
 ## Invariants
 
 - Manifest V3 (`manifest_version: 3`).
-- Normal production build permissions strictly limited to `sidePanel`, `storage`, `scripting`, `activeTab`, `offscreen` (no `debugger`, no `host_permissions`).
+- Normal production build permissions strictly limited to `sidePanel`, `storage`, `scripting`, `activeTab`, `offscreen` (no `debugger`, no mandatory `host_permissions`; `optional_host_permissions` strictly limited to `http://localhost/*`, `http://127.0.0.1/*`, `http://[::1]/*` requested at runtime only when the user enables localhost providers).
 - Imports from workspace packages only via each package's root `index.ts`.
 - All cross-context messages validated with Zod and bounded by timeouts.
 
@@ -52,3 +58,4 @@ Chrome Manifest V3 extension packaging the background service worker, side panel
 - `pnpm build` outputs MV3 manifest without `debugger` permission.
 - `pnpm --filter @privacy-agent/extension build:dev` outputs MV3 manifest with `debugger` permission for dev comparison.
 - Manual Chrome checks pass on Wikipedia, a login page, a long form, and GitHub.
+- Options page unit & integration checks pass against a local mock OpenAI server cleanly with zero keys leaked into storage snapshots or traces.

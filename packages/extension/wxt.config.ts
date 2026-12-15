@@ -8,9 +8,9 @@ export default defineConfig({
     return {
       name: devTools ? 'Privacy Browser Agent (Dev Debug)' : 'Privacy Browser Agent',
       description: devTools
-        ? 'DEV build (P2 Screens): includes debugger AXTree + Downloads debug bundle export'
-        : 'Hybrid privacy-preserving browser agent (P2 Screens)',
-      version: '0.2.0',
+        ? 'DEV build (P4 Providers): includes debugger AXTree + Downloads debug bundle export'
+        : 'Hybrid privacy-preserving browser agent (P4 Providers)',
+      version: '0.4.0',
       action: {
         default_title: devTools
           ? 'Open Privacy Browser Agent (Dev Debug)'
@@ -24,6 +24,7 @@ export default defineConfig({
         'offscreen',
         ...(devTools ? ['debugger', 'downloads'] : []),
       ],
+      optional_host_permissions: ['http://localhost/*', 'http://127.0.0.1/*', 'http://[::1]/*'],
     };
   },
   vite: ({ mode }) => {

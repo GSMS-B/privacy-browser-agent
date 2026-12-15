@@ -4,17 +4,18 @@ import type { PrivacyDetector } from '../types';
 import {
   collectRegexFindings,
   hasContextKeyword,
+  hasElementLabelContext,
   hasNonDigitBoundaries,
   passesVerhoeff,
 } from './utils';
 
 const AADHAAR_PATTERN = /[2-9]\d{3}(?:[ -]?\d{4}){2}/g;
-const AADHAAR_CONTEXT_PATTERN = /\b(?:aadhaar|aadhar|uid|uidai|vid)\b/i;
+const AADHAAR_CONTEXT_PATTERN = /(?:\b(?:aadhaar|aadhar|uid|uidai)\b|आधार|ఆధార్)/i;
 
 /**
  * Regex + Verhoeff checksum detector for 12-digit Indian Aadhaar numbers.
- * Also masks near-miss Aadhaar-shaped numbers when an Aadhaar/UID keyword is within 40 chars
- * or inside a labelled Aadhaar field.
+ * Also masks near-miss Aadhaar-shaped numbers when an Aadhaar/UID keyword (incl. Hindi/Telugu)
+ * sits within 40 chars or inside a labelled Aadhaar field.
  */
 export const aadhaarDetector: PrivacyDetector = {
   id: 'aadhaar',
@@ -33,8 +34,7 @@ export const aadhaarDetector: PrivacyDetector = {
         if (passesVerhoeff(digits)) {
           return true;
         }
-        const labelContext = [el.fieldName, el.name].filter(Boolean).join(' ');
-        if (AADHAAR_CONTEXT_PATTERN.test(labelContext)) {
+        if (hasElementLabelContext(el, AADHAAR_CONTEXT_PATTERN)) {
           return true;
         }
         return hasContextKeyword(fullText, start, end, AADHAAR_CONTEXT_PATTERN, 40);
