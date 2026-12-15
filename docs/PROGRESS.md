@@ -8,7 +8,7 @@ Mark a phase done only when: (1) the human checks in its report pass,
 - [x] P0B  Risk checks         tag: p0b-spikes        date: 2026-12-14
 - [x] P1   Eyes (page reading) tag: p1-eyes           date: 2026-12-14
 - [x] P2   Screenshots + debug tag: p2-screens        date: 2026-12-14
-- [ ] P3   Shield (privacy)    tag: p3-shield         date: ____   <- Review 1 demo
+- [x] P3   Shield (privacy)    tag: p3-shield         date: 2026-12-15   <- Review 1 demo (includes P3.1 hardening + P3.2 redacted screenshots; ready for commit/tag/push)
 - [ ] P4   Providers           tag: p4-providers      date: ____
 - [ ] P5   Thinking only       tag: p5-brain          date: ____
 - [ ] P6   Hands (acting)      tag: p6-hands          date: ____   <- Review 2 demo
@@ -19,5 +19,9 @@ Mark a phase done only when: (1) the human checks in its report pass,
 - [ ] P11  Polish and ship     tag: p11-release       date: ____
 
 ## Notes per phase
-(write what surprised you, what broke, what you changed)
+- **P0 (`2026-12-14`):** Empty monorepo skeleton, strict TypeScript, ESLint/Prettier, dependency-cruiser boundaries, WXT MV3 scaffold.
+- **P0B (`2026-12-14`):** Offscreen ONNX Runtime Web spike verified (`28.76 MB` asyncify bundle, WebGPU + WASM fallback).
+- **P1 (`2026-12-14`):** DOM/ARIA perception (`buildSnapshot`), shadow DOM, iframes, SPA stability wait, pointer-clickable targets, token-budgeted compression, DEV-ONLY AXTree compare.
+- **P2 (`2026-12-14`):** `captureVisibleTab`, DPR/zoom/scroll-aligned overlay renderer, DOM quality/`<canvas>` metric, DEV-ONLY `agent-debug/` export.
+- **P3 + P3.1 + P3.2 (`2026-12-15`):** Policy gate (`LOCAL_LOOPBACK`, `LOCAL_NETWORK`, `CLOUD_FREE`, `CLOUD_PAID`), 24 standalone privacy detectors (Indian IDs, financial tokens, structure cues, custom regex, `"Deliver to:"` + postal address rules), fail-closed cloud blocking with optional degraded structure-only mode, semantic placeholders (`[CARD_1]`, `[CARD_EXPIRY_1]`, `[CVV_1]`, `[PASSWORD_1]`, `[TOKEN_1]`, `[NAME_1]`, `[ADDRESS_1]`), URL/frame/title sanitization, Session Vault (`chrome.storage.session`) + sidepanel inspector, leaf `div`/`span` text capture for React SPAs, pixel-wiped `screenshot.redacted.png` / `overlay.redacted.png`, `47/47` canary eval (`0` leaks), and `5`-site live public FP audit (`0` false positives).
 

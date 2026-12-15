@@ -31,8 +31,14 @@ describe('perception-dom buildSnapshot', () => {
     const forgot = snap.elements.find((e) => e.name === 'Forgot password?');
 
     expect(email?.role).toBe('textbox');
+    expect(email?.inputType).toBe('email');
+    expect(email?.autocomplete).toBe('email');
+    expect(email?.fieldName).toBe('email');
     expect(email?.state.required).toBe(true);
     expect(password?.role).toBe('textbox');
+    expect(password?.inputType).toBe('password');
+    expect(password?.autocomplete).toBe('current-password');
+    expect(password?.fieldName).toBe('password');
     expect(remember?.role).toBe('checkbox');
     expect(remember?.state.checked).toBe(true);
     expect(submit?.role).toBe('button');
@@ -308,5 +314,33 @@ describe('perception-dom buildSnapshot', () => {
 
     const innerCaptured = snap.elements.find((e) => e.name === 'Inner');
     expect(innerCaptured?.bbox).toEqual({ x: 110, y: 220, width: 80, height: 30 });
+  });
+
+  it('captures leaf React div/span text blocks (delivery address, phone) without duplicating interactive/parent text', () => {
+    loadHtml(`
+      <div id="layout-wrapper">
+        <div>Deliver to:</div>
+        <div>Asha Canary</div>
+        <span>HOME</span>
+        <div>Lotus Park, Temple Road, Gandhi Nagar, Vizag 535002</div>
+        <span>9876543210</span>
+        <a href="/cart"><span>Cart 15</span></a>
+        <p><span>Inside paragraph</span></p>
+      </div>
+    `);
+
+    const snap = buildSnapshot(document);
+    expect(snap.elements.some((e) => e.text === 'Deliver to:')).toBe(true);
+    expect(snap.elements.some((e) => e.text === 'Asha Canary')).toBe(true);
+    expect(
+      snap.elements.some((e) => e.text === 'Lotus Park, Temple Road, Gandhi Nagar, Vizag 535002'),
+    ).toBe(true);
+    expect(snap.elements.some((e) => e.text === '9876543210')).toBe(true);
+    // Must not duplicate leaf span inside <a> or <p>, or giant wrapper container text.
+    expect(snap.elements.filter((e) => e.name === 'Cart 15')).toHaveLength(1);
+    expect(snap.elements.filter((e) => e.text === 'Inside paragraph')).toHaveLength(1);
+    expect(snap.elements.some((e) => (e.text ?? '').includes('Deliver to: Asha Canary'))).toBe(
+      false,
+    );
   });
 });

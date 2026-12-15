@@ -35,6 +35,8 @@ const INFORMATIVE_TAGS = new Set([
   'figcaption',
   'td',
   'th',
+  'dt',
+  'dd',
 ]);
 
 const POINTER_CANDIDATE_TAGS = new Set(['div', 'span', 'li', 'article', 'section', 'td', 'figure']);
@@ -187,9 +189,45 @@ export function isInteractiveElement(el: Element, role: string, win?: Window): b
   return false;
 }
 
+const LEAF_BLOCK_EXCLUSION_SELECTOR = `${NATIVE_INTERACTIVE_SELECTOR}, label, h1, h2, h3, h4, h5, h6, p, li, td, th, dt, dd, figcaption, blockquote`;
+const NESTED_CONTAINER_SELECTOR =
+  'div, p, li, ul, ol, table, section, article, h1, h2, h3, h4, h5, h6';
+
+function hasDirectNonEmptyText(el: Element): boolean {
+  for (const child of Array.from(el.childNodes)) {
+    if (child.nodeType === 3 && child.textContent && child.textContent.trim().length > 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function isLeafTextBlock(el: Element): boolean {
+  const tag = el.tagName.toLowerCase();
+  if (tag !== 'div' && tag !== 'span') {
+    return false;
+  }
+  if (el.closest(LEAF_BLOCK_EXCLUSION_SELECTOR) !== null) {
+    return false;
+  }
+  if (el.querySelector(NATIVE_INTERACTIVE_SELECTOR) !== null) {
+    return false;
+  }
+  if (el.children.length > 0) {
+    if (!hasDirectNonEmptyText(el) || el.querySelector(NESTED_CONTAINER_SELECTOR) !== null) {
+      return false;
+    }
+  }
+  const text = (el.textContent ?? '').replace(/\s+/g, ' ').trim();
+  return text.length >= 2 && text.length <= 300 && /[A-Za-z0-9]/.test(text);
+}
+
 export function isInformativeElement(el: Element, role: string): boolean {
   const tag = el.tagName.toLowerCase();
   if (INFORMATIVE_ROLES.has(role)) {
+    return true;
+  }
+  if (isLeafTextBlock(el)) {
     return true;
   }
   if (!INFORMATIVE_TAGS.has(tag)) {

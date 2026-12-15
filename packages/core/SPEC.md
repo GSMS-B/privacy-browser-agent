@@ -39,17 +39,22 @@ Pure TypeScript domain logic and Zod boundary schemas shared across all packages
 - **DOM quality (`src/snapshot/dom-quality.ts`):**
   - `computeDomQuality({ viewport, elements, canvasBboxes }): DomQuality`: grid-samples visible DOM area share, canvas area share, `<canvas>` count, and sets `likelyCanvasPage`.
 
-### Phase 3 (Shield: Privacy Detection, Redaction, & Policy Gate)
+### Phase 3 & 3.1 (Shield: Privacy Detection, Redaction, Hardening & Policy Gate)
 
-- **Contracts (`src/contracts/privacy.ts` + `snapshot.ts`):**
+- **Contracts (`src/contracts/privacy.ts` + `snapshot.ts` + `messages.ts`):**
   - `ElementSchema` adds optional `inputType`, `autocomplete`, and `fieldName` metadata from DOM controls.
-  - `PiiClassSchema` (`EMAIL | PHONE | CARD | AADHAAR | PAN | OTP | SECRET`), `FindingSchema` (references `elementId`, `field`, optional `start`/`end` offsets, `class`, `confidence`, `detector` — never stores raw PII), `TrustZoneSchema` (`LOCAL_LOOPBACK | LOCAL_NETWORK | CLOUD_FREE | CLOUD_PAID`), `PrivacyLevelSchema` (`strict | balanced | direct`), `PolicyDecisionSchema`, `SanitizedElementSchema` (adds `valueState: 'empty' | 'filled'`), `SanitizedObsSchema`, `CapturePageRequestSchema` (optional policy preview settings), `CapturePageResponseSchema` (optional `sanitizedObs`, `policyDecision`, `findingsSummary`), and `ClearVaultRequest/Response`.
+  - `PiiClassSchema` (`EMAIL | PHONE | CARD | CARD_EXPIRY | CVV | PASSWORD | TOKEN | NAME | ADDRESS | AADHAAR | PAN | OTP | UPI | IFSC | VEHICLE | DL | VOTER_ID | PASSPORT | BANK_ACCOUNT | GSTIN | TAN | DOB | IPV4 | AADHAAR_VID | ABHA | UAN | PRAN | SSN | CUSTOM | FIELD_VALUE | SECRET`), `CustomPatternRuleSchema`, `FindingSchema` (unique by `(elementId, field, class, start, end)` — never stores raw PII), `TrustZoneSchema` (`LOCAL_LOOPBACK | LOCAL_NETWORK | CLOUD_FREE | CLOUD_PAID`), `PrivacyLevelSchema`, `PolicyPreviewInputSchema` (`allowDegradedMode?`, `customPatterns?`), `PolicyDecisionSchema`, `SanitizedElementSchema` (`valueState?: 'empty' | 'filled'`), `SanitizedObsSchema` (`blocked?`, `blockReason?`), `FindingsSummarySchema` (reports unique masked value count), `CapturePageResponseSchema` (`blocked?`, `blockReason?`, `findings?`), `GetVaultRequest/Response`, and `ClearVaultRequest/Response`.
 - **Privacy (`src/privacy/`):**
-  - `PrivacyDetector` interface (`detect(snapshot): Finding[] | Promise<Finding[]>`) with one module per detector registered in `registry.ts`: `structure` (`password`, `cc-number`, `one-time-code`, `email`, `tel`, `autocomplete`, field names/labels), `email`, `phone` (incl. `+91`), `card` (Luhn-verified), `aadhaar` (12 digits + Verhoeff checksum), `pan`.
-  - `runDetectorsFailClosed(snapshot, options?)`: runs detectors with per-detector timeouts/try-catch; on any throw or timeout, fails closed (`downgradedToStructureOnly: true`).
-  - `redactSnapshot(snapshot, decision, findings, vault?)`: applies deterministic typed placeholders (`[EMAIL_1]`, `[SECRET_2]`, etc.), enforces Strict default-deny on all input values with `valueState: 'empty' | 'filled'`, strips text/values/free labels on fail-closed downgrade, and formats exact `SanitizedObs` + `promptText`.
+  - `PrivacyDetector` interface (`detect(snapshot): Finding[] | Promise<Finding[]>`) scanning one canonical field per element, with one file + one registry line per detector (STOP LINE): `structure` (autocomplete tokens `name`, `given-name`, `family-name`, `street-address`, `address-line*`, `bday*`, `tel*`, `email`, `cc-*`, `one-time-code`, `new-password`, `current-password`, plus `th->td`, `dt->dd`, `label->value`, `"Label: value"` adjacency), `email`, `phone` (incl. `+91`), `card` (Luhn + 40-char keyword near-miss fallback), `aadhaar` (Verhoeff + 40-char keyword near-miss fallback), `pan`, `upi`, `ifsc`, `vehicle` (36 state/UT whitelist + BH series), `driving-license`, `voter-id`, `passport` (context-only), `bank-account` (context/IFSC-only), `gstin`, `tan`, `dob` (context-only), `tokens` (JWT, `sk-`, `AIza`, `ghp_`, `AKIA`, high-entropy near key/secret), `ipv4`, `aadhaar-vid` (context-only), `abha`, `uan` (context-only), `pran` (context-only), `ssn`, `custom` (user-defined patterns).
+  - `sanitizeUrl(url, book?)` & `sanitizeTitle(title, findings, book)`: strips query values & fragments (keeps query keys), masks long IDs/emails/tokens in path segments, collapses `file://` to `file://<redacted>/<filename>`, and runs text detectors on `title`.
+  - `runDetectorsFailClosed(snapshot, options?)`: catches detector throws/timeouts; for `CLOUD_*` and untrusted zones blocks outbound send (`blocked: true`) by default, allowing structure-only degradation only when `allowDegradedMode: true` (preserving `role`, `interactive`, `state`, `valueState`).
+  - `redactSnapshot(...)`: deduplicates `Finding`s, uses `[PASSWORD_n]`, `[CVV_n]`, `[CARD_EXPIRY_n]`, `[TOKEN_n]`, `[NAME_n]`, `[ADDRESS_n]` for specific field semantics (`[VALUE_n]` reserved for generic unlabelled inputs; `[SECRET_n]` for generic security PINs/answers), resets counters per task/vault clear, and formats exact `SanitizedObs` + `promptText`.
 - **Policy (`src/policy/`):**
-  - `classifyTrustZone(endpointUrl, options?)` & `evaluatePolicyGate(input)` deciding zone by endpoint hostname (`LOCAL_LOOPBACK` only for `localhost` / `127.0.0.1` / `::1`; LAN untrusted unless user-marked trusted) and computing `PolicyDecision` (`keepSecretRefs` on by default).
+  - `classifyTrustZone(endpointUrl, options?)` & `evaluatePolicyGate(input)` deciding zone by endpoint hostname (`LOCAL_LOOPBACK` only for `localhost` / `127.0.0.1` / `::1`; LAN untrusted unless user-marked trusted) with Direct mode setting `keepSecretRefs` (`true` default = Secrets only, `false` = Off).
+
+### Phase 3.2 (Redacted Screenshots)
+
+- `computeRedactedScreenshotRects(snapshot, policyDecision, findings, transform)`: maps sensitive DOM element bounding boxes (password fields always; all filled inputs and finding targets in Strict) into clipped physical screenshot-pixel rectangles.
 
 ## Invariants
 
@@ -67,4 +72,4 @@ Pure TypeScript domain logic and Zod boundary schemas shared across all packages
 
 - Unit tests validate `PageSnapshotSchema`, `ElementSchema`, and message schemas (valid + invalid payloads).
 - Unit tests verify `estimateTokens`, `hashSnapshot` determinism, `compressSnapshot` viewport-first truncation under tight token budgets, and `diffSnapshots` detecting added/changed/removed elements.
-- Unit tests verify each privacy detector (`structure`, `email`, `phone`, `card`+Luhn, `aadhaar`+Verhoeff, `pan`), fail-closed downgrade on throw/timeout, deterministic placeholders, Strict input masking (`valueState`), and `classifyTrustZone` / `evaluatePolicyGate` rules.
+- Unit tests verify each privacy detector (`structure`, `email`, `phone`, `card`+Luhn, `aadhaar`+Verhoeff, `pan`, `upi`, `ifsc`, `vehicle`, `driving-license`, `voter-id`), fail-closed downgrade on throw/timeout, deterministic placeholders, Strict input masking (`valueState`), and `classifyTrustZone` / `evaluatePolicyGate` rules.

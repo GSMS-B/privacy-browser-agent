@@ -3,17 +3,24 @@ import {
   CaptureAxTreeResponseSchema,
   CapturePageRequestSchema,
   CapturePageResponseSchema,
+  ClearVaultRequestSchema,
+  ClearVaultResponseSchema,
   ExportDebugBundleRequestSchema,
   ExportDebugBundleResponseSchema,
+  GetVaultRequestSchema,
+  GetVaultResponseSchema,
   PageSnapshotSchema,
   compressSnapshot,
   diffSnapshots,
   mergeFrameSnapshots,
+  sanitizeSnapshotWithGate,
+  type CapturePageRequest,
   type PageSnapshot,
 } from '@privacy-agent/core';
 import { browser } from 'wxt/browser';
 import { defineBackground } from 'wxt/utils/define-background';
 import { formatCaptureError, isRestrictedUrl } from '../lib/tab-guard';
+import { createChromeSessionVault } from '../lib/vault';
 
 const CAPTURE_TIMEOUT_MS = 4500;
 const previousByTab = new Map<number, PageSnapshot>();
@@ -50,7 +57,8 @@ function normalizeFrameSnapshot(rawSnapshot: PageSnapshot, chromeFrameId: number
   };
 }
 
-async function handleCapturePage(requestId: string) {
+async function handleCapturePage(request: CapturePageRequest) {
+  const { requestId } = request;
   const totalStart = performance.now();
   try {
     const tab = await getActiveTab();
@@ -102,6 +110,16 @@ async function handleCapturePage(requestId: string) {
     previousByTab.set(tabId, compressed);
     const domMs = Number((performance.now() - domStart).toFixed(1));
 
+    const vault = createChromeSessionVault();
+    const existingVaultMap = await vault.getAll();
+    const policyInput = request.privacyPolicy ?? { endpointUrl: 'https://openrouter.ai/api/v1' };
+    const privacyResult = await sanitizeSnapshotWithGate({
+      snapshot: compressed,
+      policyInput,
+      existingVaultMap,
+    });
+    await vault.putMany(privacyResult.vaultEntries);
+
     const shotStart = performance.now();
     const screenshotDataUrl = await browser.tabs.captureVisibleTab(tab.windowId, {
       format: 'png',
@@ -117,6 +135,16 @@ async function handleCapturePage(requestId: string) {
       ...(diff !== undefined ? { diff } : {}),
       screenshotDataUrl,
       timings: { domMs, screenshotMs, totalMs },
+      ...(privacyResult.sanitizedObs !== undefined
+        ? { sanitizedObs: privacyResult.sanitizedObs }
+        : {}),
+      policyDecision: privacyResult.policyDecision,
+      findings: privacyResult.findings,
+      findingsSummary: privacyResult.findingsSummary,
+      blocked: privacyResult.blocked,
+      ...(privacyResult.blockReason !== undefined
+        ? { blockReason: privacyResult.blockReason }
+        : {}),
     });
   } catch (err) {
     return CapturePageResponseSchema.parse({
@@ -124,6 +152,44 @@ async function handleCapturePage(requestId: string) {
       requestId,
       ok: false,
       error: formatCaptureError(err),
+    });
+  }
+}
+
+async function handleGetVault(requestId: string) {
+  try {
+    const entries = await createChromeSessionVault().getAll();
+    return GetVaultResponseSchema.parse({
+      type: 'GET_VAULT_RESULT',
+      requestId,
+      ok: true,
+      entries,
+    });
+  } catch (err) {
+    return GetVaultResponseSchema.parse({
+      type: 'GET_VAULT_RESULT',
+      requestId,
+      ok: false,
+      error: err instanceof Error ? err.message : String(err),
+    });
+  }
+}
+
+async function handleClearVault(requestId: string) {
+  try {
+    const clearedEntries = await createChromeSessionVault().clear();
+    return ClearVaultResponseSchema.parse({
+      type: 'CLEAR_VAULT_RESULT',
+      requestId,
+      ok: true,
+      clearedEntries,
+    });
+  } catch (err) {
+    return ClearVaultResponseSchema.parse({
+      type: 'CLEAR_VAULT_RESULT',
+      requestId,
+      ok: false,
+      error: err instanceof Error ? err.message : String(err),
     });
   }
 }
@@ -202,9 +268,28 @@ async function handleExportDebugBundle(
     };
 
     const files: Array<{ filename: string; url: string }> = [
-      { filename: `${folder}/snapshot.json`, url: toJsonDataUrl(request.snapshot) },
-      { filename: `${folder}/screenshot.png`, url: request.screenshotDataUrl },
-      { filename: `${folder}/overlay.png`, url: request.overlayDataUrl },
+      { filename: `${folder}/snapshot.raw.json`, url: toJsonDataUrl(request.snapshot) },
+      ...(request.sanitizedObs !== undefined
+        ? [
+            {
+              filename: `${folder}/snapshot.sanitized.json`,
+              url: toJsonDataUrl(request.sanitizedObs),
+            },
+          ]
+        : []),
+      { filename: `${folder}/screenshot.raw.png`, url: request.screenshotDataUrl },
+      { filename: `${folder}/overlay.raw.png`, url: request.overlayDataUrl },
+      ...(request.redactedScreenshotDataUrl !== undefined
+        ? [
+            {
+              filename: `${folder}/screenshot.redacted.png`,
+              url: request.redactedScreenshotDataUrl,
+            },
+          ]
+        : []),
+      ...(request.redactedOverlayDataUrl !== undefined
+        ? [{ filename: `${folder}/overlay.redacted.png`, url: request.redactedOverlayDataUrl }]
+        : []),
       { filename: `${folder}/meta.json`, url: toJsonDataUrl(meta) },
     ];
 
@@ -245,7 +330,19 @@ export default defineBackground(() => {
   browser.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     const pageReq = CapturePageRequestSchema.safeParse(message);
     if (pageReq.success) {
-      void handleCapturePage(pageReq.data.requestId).then(sendResponse);
+      void handleCapturePage(pageReq.data).then(sendResponse);
+      return true;
+    }
+
+    const clearReq = ClearVaultRequestSchema.safeParse(message);
+    if (clearReq.success) {
+      void handleClearVault(clearReq.data.requestId).then(sendResponse);
+      return true;
+    }
+
+    const getVaultReq = GetVaultRequestSchema.safeParse(message);
+    if (getVaultReq.success) {
+      void handleGetVault(getVaultReq.data.requestId).then(sendResponse);
       return true;
     }
 

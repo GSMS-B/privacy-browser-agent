@@ -13,6 +13,8 @@
     "format": "prettier --write .",
     "typecheck": "pnpm -r typecheck",
     "check:boundaries": "depcruise packages --config .dependency-cruiser.cjs",
+    "eval:privacy": "node eval/run-privacy.mjs",
+    "audit:fp": "node eval/run-audit-fp.mjs",
     "check": "pnpm typecheck && pnpm lint && pnpm check:boundaries && pnpm test && pnpm build"
   },
   "devDependencies": {

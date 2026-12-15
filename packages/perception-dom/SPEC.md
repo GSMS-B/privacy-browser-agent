@@ -20,9 +20,9 @@ Content-script-compatible DOM and accessibility perception that extracts compact
 
 - `buildSnapshot` records `viewport.devicePixelRatio` (`window.devicePixelRatio || 1`), scans visible `<canvas>` elements across traversed frames/shadow roots, offsets nested same-origin iframe element bounding boxes into top-frame CSS pixels, and populates `snapshot.domQuality` via `computeDomQuality`.
 
-### Phase 3
+### Phase 3 & 3.1
 
-- `buildSnapshot` additionally extracts structural control attributes (`inputType`, `autocomplete`, `fieldName`) on form elements so `core/privacy` structure rules can classify sensitive fields without browser APIs.
+- `buildSnapshot` extracts structural control attributes (`inputType`, `autocomplete`, `fieldName`) on form elements, captures `<dt>`/`<dd>` key-value text, and extracts direct leaf `<div>`/`<span>` text blocks (`isLeafTextBlock` — excluding wrappers around interactive/semantic descendants) so React/SPA delivery addresses, phone numbers, and recipient names are observed and redacted without wrapper bloat.
 
 ## Invariants
 

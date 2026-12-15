@@ -17,43 +17,89 @@ export function parsePackageHealth(input: unknown): PackageHealth {
 
 export {
   BBoxSchema,
-  CaptureAxTreeRequestSchema,
-  CaptureAxTreeResponseSchema,
-  CapturePageRequestSchema,
-  CapturePageResponseSchema,
   CaptureTimingsSchema,
   DomQualitySchema,
   ElementSchema,
   ElementStateSchema,
-  ExportDebugBundleRequestSchema,
-  ExportDebugBundleResponseSchema,
   FrameInfoSchema,
   PageSnapshotSchema,
   SnapshotDiffSchema,
   ViewportSchema,
-  parseCaptureAxTreeRequest,
-  parseCaptureAxTreeResponse,
-  parseCapturePageRequest,
-  parseCapturePageResponse,
-  parseExportDebugBundleRequest,
-  parseExportDebugBundleResponse,
   parsePageSnapshot,
   type BBox,
-  type CaptureAxTreeRequest,
-  type CaptureAxTreeResponse,
-  type CapturePageRequest,
-  type CapturePageResponse,
   type CaptureTimings,
   type DomQuality,
   type Element,
   type ElementState,
-  type ExportDebugBundleRequest,
-  type ExportDebugBundleResponse,
   type FrameInfo,
   type PageSnapshot,
   type SnapshotDiff,
   type Viewport,
 } from './contracts/snapshot';
+
+export {
+  CustomPatternRuleSchema,
+  FindingFieldSchema,
+  FindingSchema,
+  FindingsSummarySchema,
+  PiiClassSchema,
+  PolicyDecisionSchema,
+  PolicyPreviewInputSchema,
+  PrivacyLevelSchema,
+  SanitizedElementSchema,
+  SanitizedObsSchema,
+  TrustZoneSchema,
+  ValueStateSchema,
+  parseFinding,
+  parsePolicyDecision,
+  parsePolicyPreviewInput,
+  parseSanitizedObs,
+  type CustomPatternRule,
+  type Finding,
+  type FindingField,
+  type FindingsSummary,
+  type PiiClass,
+  type PolicyDecision,
+  type PolicyPreviewInput,
+  type PrivacyLevel,
+  type SanitizedElement,
+  type SanitizedObs,
+  type TrustZone,
+  type ValueState,
+} from './contracts/privacy';
+
+export {
+  CaptureAxTreeRequestSchema,
+  CaptureAxTreeResponseSchema,
+  CapturePageRequestSchema,
+  CapturePageResponseSchema,
+  ClearVaultRequestSchema,
+  ClearVaultResponseSchema,
+  ExportDebugBundleRequestSchema,
+  ExportDebugBundleResponseSchema,
+  GetVaultRequestSchema,
+  GetVaultResponseSchema,
+  parseCaptureAxTreeRequest,
+  parseCaptureAxTreeResponse,
+  parseCapturePageRequest,
+  parseCapturePageResponse,
+  parseClearVaultRequest,
+  parseClearVaultResponse,
+  parseExportDebugBundleRequest,
+  parseExportDebugBundleResponse,
+  parseGetVaultRequest,
+  parseGetVaultResponse,
+  type CaptureAxTreeRequest,
+  type CaptureAxTreeResponse,
+  type CapturePageRequest,
+  type CapturePageResponse,
+  type ClearVaultRequest,
+  type ClearVaultResponse,
+  type ExportDebugBundleRequest,
+  type ExportDebugBundleResponse,
+  type GetVaultRequest,
+  type GetVaultResponse,
+} from './contracts/messages';
 
 export { compressSnapshot, type CompressSnapshotOptions } from './snapshot/compress';
 export {
@@ -66,6 +112,11 @@ export {
   type ScreenshotScale,
 } from './snapshot/coordinates';
 export { computeDomQuality, type ComputeDomQualityInput } from './snapshot/dom-quality';
+export {
+  computeRedactedScreenshotRects,
+  getRedactedElementIds,
+  type ComputeRedactedRectsInput,
+} from './snapshot/redact-rects';
 export { diffSnapshots } from './snapshot/diff';
 export { hashSnapshot } from './snapshot/hash';
 export { mergeFrameSnapshots } from './snapshot/merge';
@@ -76,3 +127,33 @@ export {
   formatElementLine,
   formatSnapshotForPrompt,
 } from './snapshot/tokens';
+
+export {
+  classifyTrustZone,
+  type ClassifyTrustZoneOptions,
+  type TrustZoneClassification,
+} from './policy/trust-zone';
+export { evaluatePolicyGate, type EvaluatePolicyGateInput } from './policy/gate';
+
+export { PRIVACY_DETECTORS } from './privacy/registry';
+export {
+  deduplicateFindings,
+  runDetectorsFailClosed,
+  sanitizeUrl,
+  summarizeFindings,
+} from './privacy/pipeline';
+export {
+  formatSanitizedObsForPrompt,
+  redactSnapshot,
+  sanitizeSnapshotWithGate,
+  type RedactSnapshotInput,
+  type RedactSnapshotResult,
+  type SanitizeWithGateResult,
+} from './privacy/redactor';
+export {
+  DIRECT_SECRET_CLASSES,
+  PII_CLASS_PRIORITY,
+  type PrivacyDetector,
+  type RunDetectorsOptions,
+  type RunDetectorsResult,
+} from './privacy/types';

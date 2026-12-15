@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>PII Fixture: Indian KYC Form</title>
+  </head>
+  <body>
+    <main>
+      <h1>Customer KYC Verification</h1>
+      <form id="kyc-form">
+        <div>
+          <label for="kyc-email">Email Address</label>
+          <input
+            id="kyc-email"
+            name="email"
+            type="email"
+            autocomplete="email"
+            value="canary.kyc.01@example.org"
+          />
+        </div>
+        <div>
+          <label for="kyc-phone">Mobile Number</label>
+          <input
+            id="kyc-phone"
+            name="mobile"
+            type="tel"
+            autocomplete="tel"
+            value="+91 98765 43210"
+          />
+        </div>
+        <div>
+          <label for="kyc-aadhaar">Aadhaar Number</label>
+          <input id="kyc-aadhaar" name="aadhaar_no" type="text" value="2345 6789 0124" />
+        </div>
+        <div>
+          <label for="kyc-pan">PAN Card</label>
+          <input id="kyc-pan" name="pan_number" type="text" value="ABCDE1234F" />
+        </div>
+        <div>
+          <label for="kyc-otp">Verification OTP</label>
+          <input id="kyc-otp" name="otp" type="text" autocomplete="one-time-code" value="849201" />
+        </div>
+        <div>
+          <label for="kyc-pass">Account Password</label>
+          <input
+            id="kyc-pass"
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            value="KycPass!Canary01"
+          />
+        </div>
+        <button type="submit">Verify KYC</button>
+      </form>
+      <p>
+        Issued on 2026-12-14 | Ticket #10429 | Bad Aadhaar 2345 6789 0125 | Leading zero 0345 6789
+        0124.
+      </p>
+    </main>
+  </body>
+</html>

@@ -35,7 +35,7 @@
         display: flex;
         flex-wrap: wrap;
         gap: 6px;
-        margin-bottom: 10px;
+        margin-bottom: 8px;
       }
       button {
         padding: 6px 10px;
@@ -54,8 +54,88 @@
         opacity: 0.45;
         cursor: not-allowed;
       }
-      .status {
+      .policy-panel {
+        padding: 8px;
+        border-radius: 6px;
+        border: 1px solid rgba(128, 128, 128, 0.25);
         margin-bottom: 10px;
+        display: grid;
+        gap: 6px;
+      }
+      .policy-row {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .policy-row label {
+        font-size: 11px;
+        opacity: 0.8;
+      }
+      select,
+      input[type='text'] {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 5px 7px;
+        border-radius: 6px;
+        border: 1px solid rgba(128, 128, 128, 0.35);
+        background: inherit;
+        color: inherit;
+        font-size: 12px;
+      }
+      .checkbox-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+      }
+      .warn-note {
+        font-size: 11px;
+        color: #d97706;
+        margin-bottom: 8px;
+      }
+      .vault-panel {
+        margin-bottom: 8px;
+        border: 1px solid rgba(128, 128, 128, 0.25);
+        border-radius: 6px;
+        padding: 6px 8px;
+      }
+      .vault-panel summary {
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 12px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .vault-list {
+        list-style: none;
+        padding: 0;
+        margin: 6px 0 0;
+        max-height: 150px;
+        overflow-y: auto;
+        display: grid;
+        gap: 4px;
+      }
+      .vault-item {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        font-family: ui-monospace, monospace;
+        font-size: 11px;
+        padding: 3px 6px;
+        border-radius: 4px;
+        background: rgba(128, 128, 128, 0.1);
+      }
+      .vault-key {
+        color: #22c55e;
+        font-weight: 600;
+      }
+      .vault-val {
+        word-break: break-all;
+        text-align: right;
+      }
+      .status {
+        margin-bottom: 8px;
         padding: 6px 8px;
         border-radius: 6px;
         background: rgba(128, 128, 128, 0.12);
@@ -66,12 +146,22 @@
         color: #ef4444;
       }
       .banner {
-        margin-bottom: 10px;
+        margin-bottom: 8px;
         padding: 7px 9px;
         border-radius: 6px;
         font-size: 12px;
         border: 1px solid rgba(217, 119, 6, 0.5);
         background: rgba(217, 119, 6, 0.14);
+      }
+      .banner.shield-ok {
+        border-color: rgba(22, 163, 74, 0.45);
+        background: rgba(22, 163, 74, 0.12);
+      }
+      .banner.shield-block {
+        border-color: rgba(220, 38, 38, 0.65);
+        background: rgba(220, 38, 38, 0.16);
+        color: #ef4444;
+        font-weight: 600;
       }
       .stats {
         display: grid;
@@ -92,11 +182,22 @@
         font-weight: 600;
         font-family: ui-monospace, monospace;
       }
-      .overlay-box {
+      .tabs {
+        display: flex;
+        gap: 6px;
+        margin-bottom: 8px;
+      }
+      .tabs button.active {
+        background: #2563eb;
+        border-color: #2563eb;
+        color: #ffffff;
+      }
+      .overlay-box,
+      .payload-box {
         margin-bottom: 10px;
         border: 1px solid rgba(128, 128, 128, 0.25);
         border-radius: 6px;
-        padding: 6px;
+        padding: 8px;
       }
       .overlay-legend {
         display: flex;
@@ -119,6 +220,18 @@
         display: block;
         border-radius: 4px;
       }
+      pre.payload-pre {
+        margin: 0;
+        white-space: pre-wrap;
+        word-break: break-word;
+        font-family: ui-monospace, monospace;
+        font-size: 11px;
+        max-height: 280px;
+        overflow-y: auto;
+        padding: 6px;
+        border-radius: 4px;
+        background: rgba(128, 128, 128, 0.1);
+      }
       input[type='search'] {
         width: 100%;
         box-sizing: border-box;
@@ -138,16 +251,23 @@
         border: 1px solid rgba(128, 128, 128, 0.25);
         border-radius: 6px;
       }
-      li.element-row {
-        display: grid;
-        grid-template-columns: 44px 86px 1fr;
-        gap: 6px;
-        padding: 6px 8px;
+      li.compare-row {
+        padding: 7px 8px;
         border-bottom: 1px solid rgba(128, 128, 128, 0.15);
-        align-items: start;
+        display: grid;
+        gap: 4px;
       }
-      li.element-row:last-child {
+      li.compare-row:last-child {
         border-bottom: none;
+      }
+      li.compare-row.changed {
+        background: rgba(22, 163, 74, 0.08);
+      }
+      .row-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 6px;
       }
       .el-id {
         font-family: ui-monospace, monospace;
@@ -158,8 +278,30 @@
         font-size: 11px;
         opacity: 0.85;
       }
-      .el-name {
+      .pill {
+        font-size: 10px;
+        padding: 1px 5px;
+        border-radius: 4px;
+        border: 1px solid rgba(22, 163, 74, 0.6);
+        color: #16a34a;
+      }
+      .diff-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        font-size: 11px;
+      }
+      .diff-cell {
+        padding: 4px 6px;
+        border-radius: 4px;
+        background: rgba(128, 128, 128, 0.1);
         word-break: break-word;
+      }
+      .diff-label {
+        font-size: 10px;
+        opacity: 0.65;
+        display: block;
+        margin-bottom: 2px;
       }
       .hidden {
         display: none;
@@ -173,10 +315,53 @@
         <span id="core-status" class="muted"></span>
       </header>
 
+      <section class="policy-panel" aria-label="Privacy policy preview">
+        <div class="policy-row">
+          <label for="policy-preset">Destination Trust Zone &amp; Policy Preview</label>
+          <select id="policy-preset">
+            <option value="cloud_free">Cloud Free (openrouter.ai) -&gt; Strict</option>
+            <option value="cloud_paid">Cloud Paid (api.openai.com) -&gt; Balanced</option>
+            <option value="localhost">Localhost (127.0.0.1 / localhost) -&gt; Direct</option>
+            <option value="lan_untrusted">Untrusted LAN (192.168.1.50) -&gt; Forced Strict</option>
+          </select>
+        </div>
+        <div class="policy-row">
+          <label for="direct-secret-mode">Direct mode secret handling</label>
+          <select id="direct-secret-mode">
+            <option value="secrets_only">Mask secrets only (default)</option>
+            <option value="off">Off (send passwords raw locally)</option>
+          </select>
+        </div>
+        <div class="policy-row">
+          <label for="custom-patterns-input"
+            >Custom PII patterns (optional: LABEL=REGEX, comma-separated)</label
+          >
+          <input id="custom-patterns-input" type="text" placeholder="e.g. ROLL=ROLL-\d{6}" />
+        </div>
+        <label class="checkbox-row">
+          <input id="simulate-fail-closed" type="checkbox" />
+          <span>Simulate detector failure</span>
+        </label>
+        <label class="checkbox-row">
+          <input id="allow-degraded-mode" type="checkbox" />
+          <span>Allow degraded structure-only mode (instead of blocking cloud)</span>
+        </label>
+      </section>
+
       <div class="actions">
         <button id="capture-btn" class="primary" type="button">Capture page</button>
-        <button id="download-btn" type="button" disabled>Download snapshot.json</button>
-        <button id="download-overlay-btn" type="button" disabled>Download overlay.png</button>
+        <button id="clear-vault-btn" type="button">Clear vault</button>
+        <button id="download-sanitized-btn" type="button" disabled>
+          Download snapshot.sanitized.json
+        </button>
+        <button id="download-redacted-shot-btn" type="button" disabled>
+          Download screenshot.redacted.png
+        </button>
+        <button id="download-redacted-overlay-btn" type="button" disabled>
+          Download overlay.redacted.png
+        </button>
+        <button id="download-btn" type="button" disabled>Download snapshot.raw.json</button>
+        <button id="download-overlay-btn" type="button" disabled>Download overlay.raw.png</button>
         <button id="export-debug-btn" type="button" class="hidden" disabled>
           Export debug bundle
         </button>
@@ -184,17 +369,39 @@
           Capture browser accessibility tree
         </button>
       </div>
+      <div class="warn-note">
+        Warning: .raw files contain unredacted PII — do not share externally.
+      </div>
 
-      <div id="status-box" class="status">Click "Capture page" to read and screenshot the tab.</div>
+      <details id="vault-panel" class="vault-panel">
+        <summary>
+          <span>Session Vault (local only — never sent)</span>
+          <span id="vault-count" class="muted">0 saved</span>
+        </summary>
+        <div class="stat-label" style="margin: 6px 0">
+          Placeholders stay stable across captures until you click <strong>Clear vault</strong>, so
+          AI can match each key reliably.
+        </div>
+        <label class="checkbox-row">
+          <input id="reveal-vault-values" type="checkbox" />
+          <span>Reveal stored local values</span>
+        </label>
+        <ul id="vault-list" class="vault-list"></ul>
+      </details>
+
+      <div id="status-box" class="status">
+        Click "Capture page" to inspect raw vs redacted view.
+      </div>
+      <div id="privacy-banner" class="banner shield-ok hidden"></div>
       <div id="canvas-warning" class="banner hidden"></div>
 
       <section class="stats" aria-label="Snapshot summary">
         <div class="stat-card">
-          <div class="stat-label">Elements</div>
+          <div class="stat-label">Elements (Before / After)</div>
           <div id="stat-elements" class="stat-value">0</div>
         </div>
         <div class="stat-card">
-          <div class="stat-label">Est. tokens (~chars/4)</div>
+          <div class="stat-label">Outbound Payload Tokens</div>
           <div id="stat-tokens" class="stat-value">0</div>
         </div>
         <div class="stat-card">
@@ -202,22 +409,51 @@
           <div id="stat-quality" class="stat-value">-</div>
         </div>
         <div class="stat-card">
-          <div class="stat-label">DPR / Diff</div>
+          <div class="stat-label">Unique Masked / DPR</div>
           <div id="stat-diff" class="stat-value">-</div>
         </div>
       </section>
 
-      <section id="overlay-section" class="overlay-box hidden" aria-label="Overlay preview">
+      <div class="tabs" role="tablist">
+        <button id="tab-compare" class="active" type="button">Before vs After</button>
+        <button id="tab-payload" type="button">Exact Payload</button>
+        <button id="tab-overlay" type="button">Overlay</button>
+      </div>
+
+      <section id="view-compare">
+        <div class="checkbox-row" style="margin-bottom: 6px">
+          <input id="only-redacted" type="checkbox" />
+          <label for="only-redacted">Show only redacted / changed elements</label>
+        </div>
+        <input id="filter-input" type="search" placeholder="Filter by id, role, or text..." />
+        <ul id="element-list" class="elements"></ul>
+      </section>
+
+      <section id="view-payload" class="payload-box hidden" aria-label="Exact outbound payload">
+        <div class="stat-label" style="margin-bottom: 4px">
+          Exact promptText that WOULD be sent to LLM (0 network calls made in Phase 3.1):
+        </div>
+        <pre id="exact-payload-text" class="payload-pre">(capture a page first)</pre>
+        <div class="stat-label" style="margin: 8px 0 4px">SanitizedObs JSON:</div>
+        <pre id="exact-payload-json" class="payload-pre">(capture a page first)</pre>
+      </section>
+
+      <section id="view-overlay" class="overlay-box hidden" aria-label="Overlay preview">
+        <label class="checkbox-row" style="margin-bottom: 6px">
+          <input id="show-raw-overlay" type="checkbox" />
+          <span>Show raw unredacted overlay (contains screen PII)</span>
+        </label>
         <div class="overlay-legend">
           <span><span class="dot" style="background: #16a34a"></span>Control</span>
           <span><span class="dot" style="background: #2563eb"></span>Link</span>
           <span><span class="dot" style="background: #d97706"></span>Info</span>
+          <span
+            ><span class="dot" style="background: #000000; border: 1px solid #666"></span
+            >Redacted</span
+          >
         </div>
         <img id="overlay-preview" class="overlay-img" alt="Numbered element overlay preview" />
       </section>
-
-      <input id="filter-input" type="search" placeholder="Filter by id, role, or name..." />
-      <ul id="element-list" class="elements"></ul>
     </main>
     <script type="module" src="./main.ts"></script>
   </body>

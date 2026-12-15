@@ -31,7 +31,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['spikes/**/scripts/*.mjs'],
+    files: ['spikes/**/scripts/*.mjs', 'eval/**/*.mjs'],
     languageOptions: {
       sourceType: 'module',
       globals: {

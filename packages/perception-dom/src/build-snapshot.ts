@@ -159,6 +159,10 @@ export function buildSnapshot(doc: Document, options: BuildSnapshotOptions = {})
             const text = rawText ? truncate(rawText, maxTextLength) : undefined;
             const value = extractValue(el);
             const placeholder = el.getAttribute('placeholder')?.trim() || undefined;
+            const inputType =
+              tag === 'input' ? ((el as HTMLInputElement).type || 'text').toLowerCase() : undefined;
+            const autocomplete = el.getAttribute('autocomplete')?.trim() || undefined;
+            const fieldName = el.getAttribute('name')?.trim() || undefined;
 
             if (interactive || name.length > 0 || (text && text.length > 0)) {
               const id = `e${nextElId}`;
@@ -172,6 +176,9 @@ export function buildSnapshot(doc: Document, options: BuildSnapshotOptions = {})
                 ...(text !== undefined ? { text } : {}),
                 ...(value !== undefined ? { value: truncate(value, maxTextLength) } : {}),
                 ...(placeholder !== undefined ? { placeholder } : {}),
+                ...(inputType !== undefined ? { inputType } : {}),
+                ...(autocomplete !== undefined ? { autocomplete } : {}),
+                ...(fieldName !== undefined ? { fieldName } : {}),
                 state: extractState(el, curDoc),
                 bbox: offsetBBox(getSafeBBox(el), offsetX, offsetY),
                 visible,

@@ -25,11 +25,15 @@ Chrome Manifest V3 extension packaging the background service worker, side panel
 - **Side panel UI:** Displays `dom_quality` metrics (`DOM %`, `<canvas>` count, `"Likely canvas page"` flag) and renders the `overlay.png` preview.
 - **DEV-ONLY debug export:** In `devdebugger` builds (`build:dev`, adding `"downloads"` permission), `"Export debug bundle"` uses `chrome.downloads` to write `agent-debug/<timestamp>/{snapshot.json,screenshot.png,overlay.png,meta.json}` into Chrome's Downloads folder. Normal `pnpm build` excludes `"downloads"` and `"debugger"`.
 
-### Phase 3 (Shield: Session Vault & Before/After Preview)
+### Phase 3 & 3.1 (Shield: Session Vault, Hardening & Before/After Preview)
 
-- **Session Vault (`src/lib/vault.ts`):** Service-worker-only wrapper over `chrome.storage.session` storing `placeholder -> realValue` mappings, never logged and explicitly wiped via `CLEAR_VAULT` (and at task end).
-- **Privacy gate integration (`background.ts`):** Runs `@privacy-agent/core` policy gate + fail-closed detection + redaction on every captured snapshot, writes masked values to the session Vault, and returns both raw (`snapshot`) and sanitized (`sanitizedObs`, `policyDecision`, `findingsSummary`) data to the local side panel.
-- **Side panel UI:** Shows a destination/policy preview selector (e.g. Cloud Free/Strict, Cloud Paid/Balanced, Localhost/Direct, Simulate Fail-Closed), **"Before vs After"** comparison of elements, exact outbound LLM payload (`promptText` + `SanitizedObs` JSON) that WOULD be sent, and a **Clear vault** button.
+- **Session Vault (`src/lib/vault.ts`):** Service-worker-only wrapper over `chrome.storage.session` storing `placeholder -> realValue` mappings, never logged and explicitly wiped via `CLEAR_VAULT` (and at task end so counters reset per task).
+- **Privacy gate integration (`background.ts`):** Runs `@privacy-agent/core` policy gate + fail-closed detection + URL/title sanitization + redaction on every captured snapshot. Blocks cloud sends with explicit error on detector failure unless `allowDegradedMode` is enabled.
+- **Side panel & Options UI:** Policy preview selector (`Direct` includes `"Secrets only (default)"` vs `"Off"`), `"Allow degraded structure-only mode"` toggle, custom PII regex patterns in Options/Sidepanel, collapsible **Session Vault** local inspector (`GET_VAULT` with reveal toggle + clear, so users can see active `[PLACEHOLDER] -> value` mappings before clearing), **"Before vs After"** comparison, exact outbound payload view, **`.raw` / `.sanitized` downloads** (`snapshot.raw.json`, `snapshot.sanitized.json`, `overlay.raw.png`) with raw-PII warning, and **Clear vault** button.
+
+### Phase 3.2 (Redacted Screenshots)
+
+- **Screenshot redactor (`src/lib/screenshot-redactor.ts`):** `redactScreenshot(screenshotDataUrl, snapshot, policyDecision, findings)` paints solid black `#000000` rectangles on a new HTML/OffscreenCanvas over DOM-derived sensitive bboxes (`cssBboxToScreenshotBbox`) and re-encodes a fresh PNG with zero original pixels inside masked boxes. Exports `screenshot.redacted.png` and `overlay.redacted.png` alongside raw captures.
 
 ## Invariants
 
